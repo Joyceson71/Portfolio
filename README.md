@@ -1,8 +1,10 @@
 # Joyceson Danielraj — GHOST Portfolio
 
-An experimental, chapter-based portfolio for Joyceson Danielraj, an Electronics and Communication Engineering student at Kings Engineering College interested in full-stack development, web security, Linux systems, and local AI.
+Explore an abandoned station containing Joyceson Danielraj’s project exhibits. Choose **Explore world** for WASD or arrow-key movement and drag to look. Click an artifact or press E nearby. **Guided tour** and the world index (M) travel between rooms. R shifts reality. The cracked concourse mirror reveals the projection booth. World settings control rendering quality, temporal echoes and session reset.
 
-Built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Three.js, and React Three Fiber. The site uses an editorial archive structure, a procedural shader apparition, responsive chapter navigation, reduced-motion support, and a functional contact form connected to `/api/contact`.
+[Quick Portfolio](/portfolio) is also available directly at the site path `/portfolio`. It contains searchable project records, education, skills and contact information. Reduced-motion and WebGL failure fallbacks use this route.
+
+The GhostOS chamber uses the project’s [original GRUB emblem](https://github.com/Joyceson71/GhostOS/blob/5aebe843f95612086587b429874417cc05ba6e03/branding/grub/obsidian/celestial-emblem.png). All other station and character geometry is procedural.
 
 ## Featured work
 
@@ -18,7 +20,7 @@ Built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Three.j
 
 ## Run locally
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 20.9+ and npm.
 
 ```sh
 npm ci
