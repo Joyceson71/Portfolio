@@ -50,6 +50,12 @@ export function ParticleTrail() {
   }, [skin]);
 
   useEffect(() => {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(pointer: coarse)").matches
+    ) {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -83,6 +89,10 @@ export function ParticleTrail() {
     let spawnTimer = 0;
 
     function loop(ts: number) {
+      if (document.hidden) {
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);

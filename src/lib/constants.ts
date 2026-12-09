@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
-//  WEB-VERSE PORTFOLIO — Central content constants
-//  All content lives here; sections import from this file.
+//  WEB-VERSE PORTFOLIO — Single Source of Truth
+//  All personal info, projects, skills, education & nav live here.
 // ─────────────────────────────────────────────────────────────
 
 export type SectionId =
@@ -8,16 +8,38 @@ export type SectionId =
   | "origins"
   | "arsenal"
   | "work"
-  | "credentials"
-  | "timeline"
-  | "reviews"
+  | "education"
   | "contact";
 
-export type SkinMode = "classic" | "miles" | "venom" | "iron";
+export type SkinMode = "spectral" | "void" | "obsidian" | "eclipse";
 
-export type FilterId = "all" | "web app" | "ui/ux" | "3d" | "3d lab";
+export type FilterId = "all" | "web" | "linux" | "ai" | "security";
 
-// ── Skins ──────────────────────────────────────────────────────
+// ── Personal Profile ───────────────────────────────────────────
+export const PROFILE = {
+  name: "Joyceson Danielraj",
+  shortName: "JD",
+  title: "Full-Stack Developer & Cybersecurity Enthusiast",
+  education: "B.E. Electronics and Communication Engineering",
+  college: "Kings Engineering College",
+  careerDirection: "Security-focused full-stack engineer",
+  email: "joycesondanielraj28@gmail.com",
+  github: "https://github.com/Joyceson71",
+  githubHandle: "Joyceson71",
+  siteUrl: "https://portfolio-jodan.vercel.app",
+  availability:
+    "Open to internships, entry-level opportunities, and open-source collaboration.",
+  bio: "I'm an Electronics and Communication Engineering student passionate about full-stack development, cybersecurity, Linux systems, and local AI. I enjoy building practical applications and exploring how software can be made more secure, efficient, and reliable. I'm currently working towards becoming a security-focused full-stack engineer.",
+  interests: [
+    "Web Development",
+    "Web Security",
+    "Ethical Hacking",
+    "Linux Systems",
+    "Local AI",
+  ],
+} as const;
+
+// ── Themes ─────────────────────────────────────────────────────
 export const SKINS: Record<
   SkinMode,
   {
@@ -30,41 +52,41 @@ export const SKINS: Record<
     chromaticOffset: number;
   }
 > = {
-  classic: {
-    label: "Classic Peter",
-    tag: "Crimson & Web",
-    primary: "#CC0000",
-    accent: "#0047FF",
-    glow: "#CC0000",
-    bloomTint: "#CC0000",
-    chromaticOffset: 0.0007,
-  },
-  miles: {
-    label: "Miles Morales",
-    tag: "Stealth Bio-Shock",
-    primary: "#9900ff",
-    accent: "#CC0000",
-    glow: "#6600ff",
-    bloomTint: "#6600ff",
-    chromaticOffset: 0.0012,
-  },
-  venom: {
-    label: "Venom",
-    tag: "Symbiote Override",
-    primary: "#f8fafc",
-    accent: "#a855f7",
-    glow: "#c084fc",
-    bloomTint: "#9333ea",
-    chromaticOffset: 0.0022,
-  },
-  iron: {
-    label: "Iron Spider",
-    tag: "Stark Nanotech",
-    primary: "#CC0000",
-    accent: "#eab308",
-    glow: "#ff8800",
-    bloomTint: "#ff6600",
+  spectral: {
+    label: "Spectral",
+    tag: "Violet Apparition",
+    primary: "#7C3AED",
+    accent: "#A855F7",
+    glow: "#7C3AED",
+    bloomTint: "#7C3AED",
     chromaticOffset: 0.0006,
+  },
+  void: {
+    label: "Void",
+    tag: "Abyssal Mist",
+    primary: "#6D28D9",
+    accent: "#C084FC",
+    glow: "#6D28D9",
+    bloomTint: "#6D28D9",
+    chromaticOffset: 0.0008,
+  },
+  obsidian: {
+    label: "Obsidian",
+    tag: "GhostOS Core",
+    primary: "#8B5CF6",
+    accent: "#D8D4E8",
+    glow: "#8B5CF6",
+    bloomTint: "#8B5CF6",
+    chromaticOffset: 0.0005,
+  },
+  eclipse: {
+    label: "Eclipse",
+    tag: "Pale Silhouette",
+    primary: "#A855F7",
+    accent: "#6366F1",
+    glow: "#A855F7",
+    bloomTint: "#A855F7",
+    chromaticOffset: 0.0007,
   },
 };
 
@@ -73,415 +95,332 @@ export const NAV_LINKS: { label: string; href: string; section: SectionId }[] = 
   { label: "Origins", href: "#origins", section: "origins" },
   { label: "Arsenal", href: "#arsenal", section: "arsenal" },
   { label: "Work", href: "#work", section: "work" },
-  { label: "Credentials", href: "#credentials", section: "credentials" },
-  { label: "Timeline", href: "#timeline", section: "timeline" },
-  { label: "Reviews", href: "#reviews", section: "reviews" },
+  { label: "Education", href: "#education", section: "education" },
   { label: "Contact", href: "#contact", section: "contact" },
 ];
 
 // ── Hero titles ────────────────────────────────────────────────
 export const HERO_TITLES = [
   "FULL-STACK DEVELOPER",
-  "3D WEB DESIGNER",
-  "CREATIVE TECHNOLOGIST",
-  "WEBGL & SHADER ENGINEER",
-  "AI INTEGRATION ENGINEER",
-  "NEXT.JS & THREE.JS ARCHITECT",
+  "CYBERSECURITY ENTHUSIAST",
+  "LINUX SYSTEMS BUILDER",
+  "LOCAL AI EXPLORER",
+  "ECE UNDERGRADUATE",
 ];
 
-// ── Projects ───────────────────────────────────────────────────
+// ── Projects (Verified GitHub Repositories) ────────────────────
 export interface ProjectDetail {
   id: number;
   title: string;
-  category: string;
-  filter: FilterId;
+  category: "Web Development" | "Linux & Systems" | "AI" | "Security & Learning";
+  filter: Exclude<FilterId, "all">;
+  kind: "Personal Project" | "Team Project" | "Adaptation" | "Learning Project";
+  status?: "In Development" | "Experimental";
   tagline: string;
   desc: string;
   tech: string[];
-  demo: string;
+  demo?: string;
   github: string;
-  year: string;
-  metrics: string;
-  architecture: string[];
   highlights: string[];
 }
+
+export const FILTER_TABS: { id: FilterId; label: string }[] = [
+  { id: "all", label: "All Projects" },
+  { id: "web", label: "Web Development" },
+  { id: "linux", label: "Linux & Systems" },
+  { id: "ai", label: "AI" },
+  { id: "security", label: "Security & Learning" },
+];
 
 export const PROJECTS: ProjectDetail[] = [
   {
     id: 1,
-    title: "Kings LMS",
-    category: "Web App",
-    filter: "web app",
-    tagline: "Enterprise Digital Learning Platform",
-    desc: "Full-stack LMS engineered for high-concurrency academic institutions. Features live virtual lectures, automated biometric attendance, role-based access control, and student performance predictive analytics — backed by PostgreSQL with Prisma ORM.",
-    tech: ["Next.js 16", "React 19", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS", "Resend"],
-    demo: "https://kings-lms.vercel.app/",
-    github: "https://github.com/Joyceson71/kings-lms",
-    year: "2026",
-    metrics: "2.4k+ Active Students · 99.8% Uptime",
-    architecture: [
-      "Next.js 16 App Router with React 19 Server Actions for zero-latency form mutations",
-      "PostgreSQL connection pooling via Prisma with strict foreign key constraints and zero-downtime migrations",
-      "Sub-50ms response times on grading submissions using edge caching + CDN strategies",
-    ],
+    title: "GhostOS",
+    category: "Linux & Systems",
+    filter: "linux",
+    kind: "Personal Project",
+    status: "Experimental",
+    tagline: "Arch-Based Linux Distribution & Hyprland Desktop",
+    desc: "Personal Arch Linux distribution combining upstream Linux, systemd, Pacman, and ext4 with a lightweight Hyprland desktop, custom branding, system diagnostics, and recovery utilities.",
+    tech: ["Arch Linux", "Hyprland", "Python", "Bash", "systemd", "Pacman"],
+    github: "https://github.com/Joyceson71/GhostOS",
     highlights: [
-      "Designed role-based access matrix separating Students, Faculty, and Administrators",
-      "Integrated automated PDF report card and invoice generation pipelines",
-      "Zero-downtime database migrations with automated schema rollback guards",
+      "Custom ISO build pipeline, installer tooling, and package profiles",
+      "Cohesive Hyprland desktop configuration with system diagnostics scripts",
+      "Recovery-oriented utilities built on standard Arch Linux foundations",
     ],
   },
   {
     id: 2,
-    title: "Quiz Arena",
-    category: "Web App",
-    filter: "web app",
-    tagline: "Real-Time Multiplayer Combat Quiz",
-    desc: "Low-latency multiplayer trivia battleground built on WebSockets and Node.js, featuring live socket-synchronized rounds, instant leaderboard sorting, and a custom question creation suite. Anti-cheat timer sync prevents client-side manipulation.",
-    tech: ["React", "Node.js", "MongoDB", "WebSockets", "JWT", "Tailwind CSS"],
-    demo: "https://quizarena71.vercel.app/",
-    github: "https://github.com/Joyceson71/Quiz-app",
-    year: "2024",
-    metrics: "<30ms Latency · Live WebSockets",
-    architecture: [
-      "Bi-directional WebSocket streaming enabling simultaneous 500+ participant quiz sync",
-      "In-memory Redis cache for millisecond leaderboard scoring calculation",
-      "Stateless JWT auth tokens with automatic token rotation",
-    ],
+    title: "LUNA-AI",
+    category: "AI",
+    filter: "ai",
+    kind: "Adaptation",
+    status: "Experimental",
+    tagline: "Cross-Platform Voice AI Assistant Adaptation",
+    desc: "Personal customization and local optimization of the open-source LUNA 8.4 voice AI assistant (originally by FatihMakes), built on Python and the Gemini Live API for audio streaming and desktop routines.",
+    tech: ["Python", "Gemini Live API", "Voice Pipeline", "Cross-Platform"],
+    github: "https://github.com/Joyceson71/LUNA-AI",
     highlights: [
-      "Custom anti-cheat timer synchronization preventing client-side clock tampering",
-      "Interactive audio feedback and dynamic particle confetti animations",
-      "Admin analytics panel displaying question drop-off rates and difficulty tiers",
+      "Reduced local voice pipeline memory usage and response latency",
+      "Refined assistant-facing branding and configuration workflows",
+      "Cross-platform desktop automation and scheduled routine engine",
     ],
   },
   {
     id: 3,
-    title: "SmartBiz OS",
-    category: "UI/UX",
-    filter: "ui/ux",
-    tagline: "Executive Financial & Analytics Engine",
-    desc: "Modern operational cockpit for growth businesses, providing cashflow visualizers, automated tax calculations, and one-click PDF invoice dispatching. Built with a modular design system achieving a perfect 100 Lighthouse score.",
-    tech: ["Next.js 16", "React 19", "TypeScript", "Chart.js", "Tailwind CSS", "Docker"],
-    demo: "https://smart-biz-inky.vercel.app/",
-    github: "https://github.com/Joyceson71/smart_biz",
-    year: "2026",
-    metrics: "100 Lighthouse Score · Zero Layout Shift",
-    architecture: [
-      "Strict client-side memoization preventing unneeded re-renders on financial charts",
-      "Modular design system with reusable typography, button tokens, and card containers",
-      "Optimistic UI updates delivering immediate tactile feedback on invoice creation",
-    ],
+    title: "Kings LMS",
+    category: "Web Development",
+    filter: "web",
+    kind: "Personal Project",
+    tagline: "Campus Learning & Management Platform",
+    desc: "Full-stack campus LMS built for Kings Engineering College featuring Supabase authentication, role-based dashboards, QR-based attendance tracking, assignment Kanban boards, and mobile support via Capacitor.",
+    tech: ["Next.js 15", "React 19", "TypeScript", "Tailwind CSS v4", "Supabase", "Capacitor"],
+    demo: "https://kings-lms.vercel.app/",
+    github: "https://github.com/Joyceson71/kings-lms",
     highlights: [
-      "Dynamic dark-mode and custom high-contrast accessibility color palettes",
-      "Exportable CSV/Excel transaction history with instantaneous data aggregation",
-      "Seamless mobile responsive viewports tested across 15+ real hardware configurations",
+      "Supabase email/password authentication with student, faculty, and admin roles",
+      "QR-based attendance tracking, course views, and deadline-sorted assignment boards",
+      "Responsive web dashboard paired with Capacitor Android/iOS project configuration",
     ],
   },
   {
     id: 4,
-    title: "Spider-Verse 3D Web",
-    category: "3D & Creative",
-    filter: "3d",
-    tagline: "WebGL Interactive Canvas Simulation",
-    desc: "Mathematical 3D spiderweb geometry simulation built with Three.js, React Three Fiber, and custom GLSL post-processing shaders — responding in real-time to cursor physics with verlet-rope dynamics, bloom, and chromatic aberration.",
-    tech: ["Three.js", "React Three Fiber", "GLSL Shaders", "PostProcessing", "WebGL"],
-    demo: "#home",
-    github: "https://github.com/Joyceson71/Portfolio",
-    year: "2026",
-    metrics: "60 FPS Stable · GPU Accelerated",
-    architecture: [
-      "BufferGeometry allocation with dynamic Float32Array coordinates for zero GC overhead",
-      "Multi-pass Bloom and Chromatic Aberration post-processing composers",
-      "Camera rig with exponential lerp parallax interpolation along CatmullRomCurve3 spline",
-    ],
+    title: "Quiz Arena",
+    category: "Web Development",
+    filter: "web",
+    kind: "Personal Project",
+    tagline: "Interactive Technical Quiz Competition Platform",
+    desc: "Full-stack quiz competition web app with real-time leaderboards, anti-cheat guardrails, admin analytics, QR session entry, and Excel/PDF result exports.",
+    tech: ["Next.js 15", "TypeScript", "Tailwind CSS", "shadcn/ui", "Supabase", "Recharts"],
+    demo: "https://quizarena71.vercel.app/",
+    github: "https://github.com/Joyceson71/Quiz-app",
     highlights: [
-      "8 articulated spider legs with synchronized rotational oscillation",
-      "Mouse-driven point light casting dynamic specular highlights across wireframes",
-      "Swarming nanite field simulating orbital particle physics",
+      "PostgreSQL persistence, auth, and live updates powered by Supabase Realtime",
+      "Admin dashboard with Recharts visualizations and SheetJS / jsPDF exports",
+      "Anti-cheat enforcement and QR-code participant onboarding",
     ],
   },
-  
   {
     id: 5,
-    title: "GLSL Hologram Playground",
-    category: "3D Lab",
-    filter: "3d lab",
-    tagline: "Custom Vertex & Fragment Shader Sandbox",
-    desc: "Real-time WebGL shader lab testing scanline displacement, chromatic aberration noise, and holographic fresnel emission on 3D meshes. Features procedural mathematical noise and real-time uniform manipulation with audio-reactive bindings.",
-    tech: ["GLSL", "WebGL", "Three.js", "R3F", "ShaderMaterial"],
-    demo: "#home",
-    github: "https://github.com/Joyceson71/Portfolio",
-    year: "2026",
-    metrics: "Custom Shaders · Realtime Uniforms",
-    architecture: [
-      "Dual-pass render target capturing scene luminance for bloom thresholding",
-      "Custom fragment shader evaluating per-pixel sine scanlines and edge fresnel falloff",
-      "Vertex displacement driven by mouse distance field with exponential dampening",
-    ],
+    title: "SmartBiz OS",
+    category: "Web Development",
+    filter: "web",
+    kind: "Personal Project",
+    tagline: "3D Business Operations & Intelligence Workspace",
+    desc: "Interactive business management platform for MSMEs combining spatial Three.js workspaces, Supabase PostgreSQL with Row Level Security, AI-assisted workflows, and invoice OCR.",
+    tech: ["Next.js 15", "React 19", "TypeScript", "Three.js", "Supabase", "Vercel AI SDK"],
+    demo: "https://smart-biz-inky.vercel.app/",
+    github: "https://github.com/Joyceson71/smart_biz",
     highlights: [
-      "Interactive GUI controls for scanline frequency, displacement amplitude, and noise speed",
-      "Audio spectrum analyser linking mic frequency bands to shader emission",
-      "GPU-accelerated procedural scanlines with zero CPU overhead",
+      "Supabase SSR authentication and PostgreSQL Row Level Security policies",
+      "AI assistant integration via Vercel AI SDK and OCR.space invoice extraction",
+      "Interactive 3D workspace panels built with React Three Fiber and Framer Motion",
     ],
   },
   {
     id: 6,
-    title: "Verlet Web Physics Sim",
-    category: "3D Lab",
-    filter: "3d lab",
-    tagline: "Kinematic Rope Dynamics & Gravity Simulation",
-    desc: "Verlet integration solver simulating dynamic web strands connecting interactive anchor points to the cursor. Features relaxation iterations, tensile stiffness, and gravitational sag. [Integrated live into the portfolio cursor system]",
-    tech: ["Canvas2D", "Verlet Physics", "TypeScript", "MathUtils"],
-    demo: "#home",
-    github: "https://github.com/Joyceson71/Portfolio",
-    year: "2026",
-    metrics: "20 Nodes · 60 FPS Verlet Solver",
-    architecture: [
-      "Verlet particle integration: pos = pos + (pos - oldPos) + accel * dt^2",
-      "Distance constraint relaxation with multiple solver iterations per frame",
-      "Skin-colored quadratic bezier curve interpolation between nodes",
-    ],
+    title: "HackQuest — Meeting Compiler",
+    category: "AI",
+    filter: "ai",
+    kind: "Team Project",
+    tagline: "AWS & AI Meeting Transcript Extraction Pipeline",
+    desc: "Serverless pipeline that processes meeting transcripts to extract decisions and action items with human-in-the-loop review, built with Next.js 16 and AWS CDK.",
+    tech: ["Next.js 16", "TypeScript", "AWS Lambda", "DynamoDB", "Amazon Bedrock", "AWS CDK"],
+    demo: "https://commitlog-hackquest.vercel.app",
+    github: "https://github.com/Joyceson71/hackquest",
     highlights: [
-      "Interactive cursor anchor responding to mouse movement and clicks",
-      "Natural catenary sag under simulated gravitational forces",
-      "Zero garbage collection allocations during solver loop",
+      "Event-driven S3 + EventBridge + AWS Lambda pipeline invoking Amazon Bedrock",
+      "Human-in-the-loop review interface with transcript evidence highlights",
+      "Infrastructure-as-Code defined in TypeScript using AWS CDK",
     ],
   },
   {
     id: 7,
-    title: "Nanotech Suit Turntable",
-    category: "3D Lab",
-    filter: "3d lab",
-    tagline: "Interactive 3D Stark Armor Model Viewer",
-    desc: "Procedural 3D model viewer featuring orbital drag navigation, wireframe toggle, Stark nanotech metallic shaders, Draco mesh compression, and real-time environment reflection mapping.",
-    tech: ["Three.js", "R3F", "PBR Materials", "Draco"],
-    demo: "#home",
-    github: "https://github.com/Joyceson71/Portfolio",
-    year: "2026",
-    metrics: "PBR Metallic · 360° Orbit",
-    architecture: [
-      "Standard PBR metallic/roughness workflow with custom environment map",
-      "Instanced nanite glow particles floating in armor aura",
-      "Touch and pointer orbit inertia controls",
-    ],
+    title: "J-RICE",
+    category: "Linux & Systems",
+    filter: "linux",
+    kind: "Personal Project",
+    tagline: "Modular Hyprland Desktop Dotfiles for Kali Linux",
+    desc: "HyDE-inspired Hyprland desktop environment configuration tailored for Kali Linux Rolling, featuring multi-theme palettes, Waybar, Kitty, Wofi, and SwayNC.",
+    tech: ["Hyprland", "Lua", "Python", "Waybar", "Kitty", "Bash"],
+    github: "https://github.com/Joyceson71/jrice",
     highlights: [
-      "Exploded assembly animation showing internal nanite circuitry",
-      "Draco mesh geometry compression for sub-500KB ultra-fast initial load",
-      "Instant suit skin shader swap between Stark Gold, Stealth Miles, and Symbiote Black",
+      "Automated dependency installation, Nerd Font setup, and symlink deployment scripts",
+      "Switchable color themes (HyDE, Cyberpunk, Minimal, Tokyo Night) and accents",
+      "Modular config structure preserving existing XFCE sessions intact",
     ],
   },
   {
     id: 8,
-    title: "Spider-Signal Raytracer",
-    category: "3D Lab",
-    filter: "3d lab",
-    tagline: "Volumetric Spotlight & Particle Burst Engine",
-    desc: "Volumetric light cone and upward particle beam simulation lighting the NYC night sky. Features pulsing emissive core, instanced particles, and dynamic spotlight tracking. [Live in portfolio Contact section]",
-    tech: ["Three.js", "InstancedMesh", "R3F", "Volumetric Lighting"],
-    demo: "#contact",
-    github: "https://github.com/Joyceson71/Portfolio",
-    year: "2026",
-    metrics: "80 Instanced Beams · Volumetric Cone",
-    architecture: [
-      "Octagonal cone geometry with double-sided additive blending material",
-      "Instanced mesh particle burst driven by trigonometric clock phases",
-      "Skin-synced spotlight casting dynamic illumination on city buildings",
-    ],
+    title: "Web Plus Security",
+    category: "Security & Learning",
+    filter: "security",
+    kind: "Learning Project",
+    tagline: "Web Development & Security Fundamentals Labs",
+    desc: "Progressive hands-on learning repository exploring core web development concepts alongside web security fundamentals.",
+    tech: ["JavaScript", "HTML", "CSS", "Web Security"],
+    github: "https://github.com/Joyceson71/web_plus_security",
     highlights: [
-      "Custom emissive pulse cycle synchronized with contact signal status",
-      "Instanced matrix transformation without heap allocations",
-      "Integrated with Web Audio transmission sound synthesis",
+      "Structured daily exercises covering frontend and web security basics",
+      "Foundation for security-minded full-stack engineering practices",
     ],
   },
   {
     id: 9,
-    title: "NeuralDesk AI",
-    category: "Web App",
-    filter: "web app",
-    tagline: "AI-Powered Chat & Productivity Dashboard",
-    desc: "Full-stack AI chat platform integrating OpenAI GPT-4o and Anthropic Claude APIs with streaming responses, multi-session conversation history, context window management, and a prompt library. Built with Next.js Server Actions and Supabase for real-time storage.",
-    tech: ["Next.js 16", "React 19", "Supabase", "OpenAI SDK", "Anthropic SDK", "TypeScript", "Tailwind CSS"],
-    demo: "https://neuraldesk.vercel.app/",
-    github: "https://github.com/Joyceson71/neural-desk",
-    year: "2026",
-    metrics: "Streaming SSE · Multi-Model · Real-Time",
-    architecture: [
-      "Next.js 16 Server Actions with ReadableStream for token-by-token SSE streaming to the UI",
-      "Supabase Realtime subscriptions syncing chat history across tabs with zero polling",
-      "Context window management with tiktoken to auto-prune oldest messages before token limit",
-    ],
+    title: "GHOST Portfolio",
+    category: "Web Development",
+    filter: "web",
+    kind: "Personal Project",
+    tagline: "GhostOS-Inspired Digital Apparition Portfolio",
+    desc: "Interactive developer portfolio built with Next.js 16 App Router, React Three Fiber procedural apparition geometry, spectral cursor trails, theme switching, and a simulated GhostOS terminal.",
+    tech: ["Next.js 16", "React 19", "TypeScript", "Three.js", "R3F", "Tailwind CSS v4"],
+    demo: "https://portfolio-jodan.vercel.app/",
+    github: "https://github.com/Joyceson71/Portfolio",
     highlights: [
-      "Switchable AI backbone — GPT-4o and Claude 3.5 Sonnet selectable per session",
-      "Prompt library with shareable slugs and one-click copy to input",
-      "Markdown + code block rendering with syntax highlighting and copy button",
+      "Scroll-driven 3D camera rig, procedural apparition silhouette, and volumetric-style fog",
+      "Spectral cursor trail, hover light reveal, and optional Web Audio feedback",
+      "Multi-theme spectral CSS tokens with keyboard shortcuts and reduced-motion fallbacks",
     ],
   },
 ];
 
-// ── Skills ─────────────────────────────────────────────────────
-export type SkillCluster = "frontend" | "creative" | "backend" | "devops";
+// ── Skills (Categorized Technologies — No Arbitrary Percentages) ─
+export type SkillCluster = "web" | "security" | "ai" | "creative";
 
-export interface Skill {
+export interface SkillItem {
   name: string;
-  level: number;
   cluster: SkillCluster;
   color: string;
 }
 
-export const SKILLS: Skill[] = [
-  // Frontend
-  { name: "React 19 & Next.js 16", level: 97, cluster: "frontend", color: "#61dafb" },
-  { name: "TypeScript (Strict)", level: 94, cluster: "frontend", color: "#3178c6" },
-  { name: "Tailwind CSS v4", level: 95, cluster: "frontend", color: "#38bdf8" },
-  { name: "Framer Motion", level: 91, cluster: "frontend", color: "#ff0080" },
-  { name: "React Query / TanStack", level: 85, cluster: "frontend", color: "#ff4154" },
-  // Creative / 3D
-  { name: "Three.js / R3F", level: 88, cluster: "creative", color: "#CC0000" },
-  { name: "WebGL & GLSL Shaders", level: 80, cluster: "creative", color: "#9900ff" },
-  { name: "GSAP & ScrollTrigger", level: 88, cluster: "creative", color: "#88ce02" },
-  // Backend
-  { name: "Node.js & REST APIs", level: 86, cluster: "backend", color: "#6cc24a" },
-  { name: "PostgreSQL & Prisma", level: 82, cluster: "backend", color: "#336791" },
-  { name: "Supabase & Realtime", level: 82, cluster: "backend", color: "#3ecf8e" },
-  { name: "WebSockets & Realtime", level: 78, cluster: "backend", color: "#eab308" },
-  { name: "AI / LLM API Integration", level: 84, cluster: "backend", color: "#a855f7" },
-  { name: "GraphQL", level: 74, cluster: "backend", color: "#e535ab" },
-  // DevOps
-  { name: "Docker & CI/CD", level: 76, cluster: "devops", color: "#2496ed" },
-  { name: "Git & GitHub Actions", level: 90, cluster: "devops", color: "#f05032" },
+export interface SkillCategory {
+  id: SkillCluster;
+  label: string;
+  items: SkillItem[];
+}
+
+export const SKILL_CATEGORIES: SkillCategory[] = [
+  {
+    id: "web",
+    label: "Web & Full-Stack",
+    items: [
+      { name: "Next.js (App Router)", cluster: "web", color: "#61dafb" },
+      { name: "React 19", cluster: "web", color: "#38bdf8" },
+      { name: "TypeScript", cluster: "web", color: "#3178c6" },
+      { name: "Tailwind CSS v4", cluster: "web", color: "#38bdf8" },
+      { name: "Node.js", cluster: "web", color: "#6cc24a" },
+      { name: "Supabase & PostgreSQL", cluster: "web", color: "#3ecf8e" },
+      { name: "REST APIs & Realtime", cluster: "web", color: "#eab308" },
+    ],
+  },
+  {
+    id: "security",
+    label: "Security & Linux Systems",
+    items: [
+      { name: "Arch Linux & Kali Linux", cluster: "security", color: "#1793d1" },
+      { name: "Hyprland & Wayland", cluster: "security", color: "#66d9e8" },
+      { name: "Bash & systemd", cluster: "security", color: "#6cc24a" },
+      { name: "Web Security Fundamentals", cluster: "security", color: "#CC0000" },
+      { name: "Auth, RLS & Input Validation", cluster: "security", color: "#a855f7" },
+      { name: "Git & GitHub Workflows", cluster: "security", color: "#f05032" },
+    ],
+  },
+  {
+    id: "ai",
+    label: "AI & Cloud",
+    items: [
+      { name: "Python", cluster: "ai", color: "#eab308" },
+      { name: "Local AI & Voice Pipelines", cluster: "ai", color: "#a855f7" },
+      { name: "Gemini Live & OpenAI APIs", cluster: "ai", color: "#38bdf8" },
+      { name: "Vercel AI SDK", cluster: "ai", color: "#61dafb" },
+      { name: "AWS Lambda, DynamoDB & CDK", cluster: "ai", color: "#ff8800" },
+    ],
+  },
+  {
+    id: "creative",
+    label: "3D & Interactive UI",
+    items: [
+      { name: "Three.js & React Three Fiber", cluster: "creative", color: "#CC0000" },
+      { name: "WebGL & Post-Processing", cluster: "creative", color: "#9900ff" },
+      { name: "Framer Motion", cluster: "creative", color: "#ff0080" },
+      { name: "Canvas2D & Verlet Physics", cluster: "creative", color: "#0047FF" },
+      { name: "shadcn/ui & Accessibility", cluster: "creative", color: "#3ecf8e" },
+    ],
+  },
 ];
+
+export const SKILLS: SkillItem[] = SKILL_CATEGORIES.flatMap((c) => c.items);
 
 // ── Tech Marquee ───────────────────────────────────────────────
 export const TECH_STACK_ROW1 = [
-  "React 19", "Next.js 16", "TypeScript", "Three.js", "Tailwind v4",
-  "Framer Motion", "Node.js", "WebGL/GLSL", "PostgreSQL", "Prisma",
-  "Supabase", "OpenAI SDK",
+  "Next.js", "React 19", "TypeScript", "Tailwind CSS v4", "Supabase",
+  "PostgreSQL", "Node.js", "Python", "Arch Linux", "Kali Linux",
 ];
 export const TECH_STACK_ROW2 = [
-  "Docker", "GraphQL", "WebSockets", "Zustand", "GSAP",
-  "Git/CI-CD", "React Three Fiber", "Resend", "Zod", "Vercel",
-  "TanStack Query", "Anthropic SDK",
+  "Hyprland", "Three.js", "R3F", "Web Security", "Local AI",
+  "AWS Lambda", "Framer Motion", "Zustand", "Git", "Bash",
 ];
 
-// ── Timeline ───────────────────────────────────────────────────
-export interface TimelineEvent {
-  year: string;
+// ── Education & Verified Achievements ──────────────────────────
+export interface EducationEntry {
+  id: string;
   title: string;
-  sub: string;
-  desc: string;
-  color: string;
-  icon: string;
+  institution: string;
+  type: "degree" | "focus" | "opensource";
+  description: string;
+  topics: string[];
 }
 
-export const TIMELINE: TimelineEvent[] = [
+export const EDUCATION: EducationEntry[] = [
   {
-    year: "2021",
-    title: "First Line of Code",
-    sub: "Self-Taught Origins",
-    desc: "Started programming journey with HTML, CSS, and vanilla JavaScript. Built the first interactive portfolio from scratch, igniting a passion for the web.",
-    color: "#CC0000",
-    icon: "⚡",
+    id: "ece-degree",
+    title: "B.E. in Electronics and Communication Engineering",
+    institution: "Kings Engineering College",
+    type: "degree",
+    description:
+      "Undergraduate engineering studies combining electronics, signals, and computer systems with hands-on software engineering, Linux customization, and web security.",
+    topics: [
+      "Electronics & Communication",
+      "Computer Architecture",
+      "Digital Systems",
+      "Software Engineering",
+    ],
   },
   {
-    year: "2022",
-    title: "React & the Component Era",
-    sub: "Frontend Mastery",
-    desc: "Deep-dived into React and modern frontend tooling. Built production-grade UIs with reusable component architectures and responsive design systems.",
-    color: "#0047FF",
-    icon: "⚛️",
+    id: "security-focus",
+    title: "Web Security & Ethical Hacking Exploration",
+    institution: "Self-Directed Labs & Projects",
+    type: "focus",
+    description:
+      "Practicing defensive web engineering—input validation, header injection prevention, Row Level Security (RLS), and secure API design—alongside Kali Linux and security labs.",
+    topics: [
+      "Web Security",
+      "Ethical Hacking",
+      "Row Level Security",
+      "Secure API Design",
+    ],
   },
   {
-    year: "2023",
-    title: "Full-Stack Engineering",
-    sub: "Backend & Databases",
-    desc: "Expanded into Node.js, PostgreSQL, Prisma, and REST API design. Shipped multi-tenant SaaS products with role-based auth and production CI/CD pipelines.",
-    color: "#6cc24a",
-    icon: "🗄️",
-  },
-  {
-    year: "2024",
-    title: "3D & WebGL Frontier",
-    sub: "Three.js & Creative Code",
-    desc: "Discovered Three.js and React Three Fiber. Mastered GLSL shader programming, post-processing pipelines, and physics-driven cursor interactions.",
-    color: "#9900ff",
-    icon: "🌐",
-  },
-  {
-    year: "2025",
-    title: "The Web-Verse Era",
-    sub: "Full-Stack · 3D Designer · Available",
-    desc: "Building at the intersection of full-stack engineering and 3D design — architecting immersive, production-ready web experiences that push the limits of the browser.",
-    color: "#eab308",
-    icon: "🕷️",
-  },
-  {
-    year: "2026",
-    title: "AI-Native Engineering",
-    sub: "LLM Integration · Agent Tooling · ECE Final Year",
-    desc: "Expanding into AI-native product engineering — integrating OpenAI, Anthropic, and open-source LLMs into production full-stack systems. Building agentic workflows, streaming chat platforms, and retrieval-augmented pipelines while completing an ECE engineering degree.",
-    color: "#a855f7",
-    icon: "🤖",
-  },
-];
-
-// ── Reviews ────────────────────────────────────────────────────
-export interface Review {
-  id: number;
-  name: string;
-  role: string;
-  company: string;
-  quote: string;
-  rating: number;
-  date: string;
-  headline: string;
-}
-
-export const REVIEWS: Review[] = [
-  {
-    id: 1,
-    name: "Sarah K.",
-    role: "Product Lead",
-    company: "TechCorp",
-    headline: "WEB-VERSE ENGINEER STUNS INDUSTRY",
-    quote: "Joyceson delivered a 3D interactive dashboard that left the entire product team speechless. The attention to animation detail and full-stack architecture was leagues ahead of what we expected.",
-    rating: 5,
-    date: "Sept 2025",
-  },
-  {
-    id: 2,
-    name: "Marcus R.",
-    role: "CTO",
-    company: "StartupOS",
-    headline: "FULL-STACK SPEED MEETS 3D CREATIVITY",
-    quote: "From API design to GLSL shaders in the same sprint. Joyceson is a rare engineer who bridges back-end rigor with front-end artistry. The Kings LMS shipped on time and under budget.",
-    rating: 5,
-    date: "Aug 2025",
-  },
-  {
-    id: 3,
-    name: "Priya N.",
-    role: "UX Director",
-    company: "DesignLab",
-    headline: "ANIMATIONS THAT DEFY REALITY",
-    quote: "Working with Joyceson was like having a creative director and a systems engineer in one. Every micro-interaction was intentional and the performance stayed at 60 FPS throughout.",
-    rating: 5,
-    date: "Jun 2025",
-  },
-  {
-    id: 4,
-    name: "Aryan V.",
-    role: "Founding Engineer",
-    company: "BuildFast AI",
-    headline: "AI STREAMING SHIPPED IN RECORD TIME",
-    quote: "We needed a production-ready streaming chat interface with multi-model support in two weeks. Joyceson delivered NeuralDesk with SSE streaming, Supabase Realtime sync, and a polished UI that outclassed tools we'd seen from senior engineers.",
-    rating: 5,
-    date: "Mar 2026",
+    id: "linux-ai-systems",
+    title: "Linux Systems, Custom Distributions & Local AI",
+    institution: "Open-Source Repositories",
+    type: "opensource",
+    description:
+      "Building and maintaining GhostOS (Arch-based Hyprland distribution), J-RICE dotfiles for Kali Linux, and experimenting with cross-platform local/voice AI pipelines.",
+    topics: [
+      "Arch Linux",
+      "Hyprland / Wayland",
+      "Local AI Pipelines",
+      "Open-Source Collaboration",
+    ],
   },
 ];
 
 // ── Cluster positions for StackGraph (local 3D coords) ─────────
 export const CLUSTER_CENTERS: Record<SkillCluster, [number, number, number]> = {
-  frontend: [-3, 2, 0],
+  web: [-3, 2, 0],
   creative: [3, 2, 0],
-  backend: [-3, -2, 0],
-  devops: [3, -2, 0],
+  ai: [-3, -2, 0],
+  security: [3, -2, 0],
 };

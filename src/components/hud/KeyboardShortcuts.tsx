@@ -45,23 +45,23 @@ export function KeyboardShortcuts() {
 
       const key = e.key.toLowerCase();
 
-      // Suit switching keys: 1, 2, 3, 4
+      // Theme switching keys: 1, 2, 3, 4
       if (key === "1") {
-        setSkin("classic");
+        setSkin("spectral");
         if (sfxEnabled) spiderAudio.playBlip(750, 0.05);
-        showToast("Suit Override: Classic Peter (Crimson & Web)");
+        showToast("Theme: Spectral (Violet Apparition)");
       } else if (key === "2") {
-        setSkin("miles");
+        setSkin("void");
         if (sfxEnabled) spiderAudio.playBlip(960, 0.05);
-        showToast("Suit Override: Miles Morales (Stealth Bio-Shock)");
+        showToast("Theme: Void (Abyssal Mist)");
       } else if (key === "3") {
-        setSkin("venom");
+        setSkin("obsidian");
         if (sfxEnabled) spiderAudio.playBlip(380, 0.05);
-        showToast("Suit Override: Venom (Symbiote)");
+        showToast("Theme: Obsidian (GhostOS Core)");
       } else if (key === "4") {
-        setSkin("iron");
+        setSkin("eclipse");
         if (sfxEnabled) spiderAudio.playBlip(1150, 0.05);
-        showToast("Suit Override: Iron Spider (Stark Nanotech)");
+        showToast("Theme: Eclipse (Pale Silhouette)");
       } else if (key === "m") {
         toggleSfx();
         showToast(sfxEnabled ? "Audio Muted" : "Audio Protocols Active");
@@ -126,7 +126,7 @@ export function KeyboardShortcuts() {
               <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
                 <div className="flex items-center gap-2 text-white font-mono text-xs uppercase tracking-wider">
                   <Keyboard className="w-4 h-4" style={{ color: "var(--skin-primary, #CC0000)" }} />
-                  <span>Web-Verse Hotkeys</span>
+                  <span>GHOST Hotkeys</span>
                 </div>
                 <button
                   onClick={() => setShowCheatSheet(false)}

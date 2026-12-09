@@ -11,44 +11,42 @@
 
 /* ── Global skin CSS variables (updated by SkinSwitcher) ── */
 :root {
-  --skin-primary: #CC0000;
-  --skin-accent:  #0047FF;
-  --skin-glow:    #CC0000;
-  --skin-btn-text: #ffffff;
+  --skin-primary: #7C3AED;
+  --skin-accent:  #A855F7;
+  --skin-glow:    #7C3AED;
+  --skin-btn-text: #D8D4E8;
 
-  --color-background: #080810;
-  --color-foreground: #e8e8ec;
-  --color-primary:    #CC0000;
-  --color-blue:       #0047FF;
-  --color-web:        #c0c0d0;
+  --color-background: #050309;
+  --color-secondary:  #0D0816;
+  --color-surface:    #130D20;
+  --color-foreground: #D8D4E8;
+  --color-muted:      #8B829C;
+  --color-border:     #29203B;
 
   --font-display: "Bebas Neue", "Impact", sans-serif;
   --font-mono:    "JetBrains Mono", ui-monospace, monospace;
   --font-sans:    "Inter", system-ui, sans-serif;
 }
 
-/* Skin: Miles Morales */
-html[data-skin="miles"] {
-  --skin-primary: #9900ff;
-  --skin-accent:  #CC0000;
-  --skin-glow:    #6600ff;
-  --skin-btn-text: #ffffff;
+html[data-skin="void"] {
+  --skin-primary: #6D28D9;
+  --skin-accent:  #C084FC;
+  --skin-glow:    #6D28D9;
+  --skin-btn-text: #D8D4E8;
 }
 
-/* Skin: Venom (Symbiote Override) */
-html[data-skin="venom"] {
-  --skin-primary: #f8fafc;
-  --skin-accent:  #a855f7;
-  --skin-glow:    #c084fc;
-  --skin-btn-text: #05050a;
+html[data-skin="obsidian"] {
+  --skin-primary: #8B5CF6;
+  --skin-accent:  #D8D4E8;
+  --skin-glow:    #8B5CF6;
+  --skin-btn-text: #050309;
 }
 
-/* Skin: Iron Spider */
-html[data-skin="iron"] {
-  --skin-primary: #CC0000;
-  --skin-accent:  #eab308;
-  --skin-glow:    #ff8800;
-  --skin-btn-text: #ffffff;
+html[data-skin="eclipse"] {
+  --skin-primary: #A855F7;
+  --skin-accent:  #6366F1;
+  --skin-glow:    #A855F7;
+  --skin-btn-text: #D8D4E8;
 }
 
 @layer base {
@@ -58,19 +56,40 @@ html[data-skin="iron"] {
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #080810;
-    color: #e8e8ec;
+    background-color: #050309;
+    color: #D8D4E8;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     scroll-behavior: smooth;
   }
 
-  /* Hide the native cursor sitewide */
-  * { cursor: none !important; }
+  /* Hide native cursor on decorative/non-interactive canvas, but preserve normal cursor on interactive elements */
+  body { cursor: none; }
+  a, button, input, textarea, select, [role="button"], [role="tab"] {
+    cursor: pointer;
+  }
+  input[type="text"], input[type="email"], textarea {
+    cursor: text;
+  }
 
-  /* Restore for touch / non-fine-pointer devices */
-  @media (pointer: coarse) {
-    * { cursor: auto !important; }
+  /* Restore for touch / non-fine-pointer devices & reduced motion */
+  @media (pointer: coarse), (prefers-reduced-motion: reduce) {
+    body { cursor: auto; }
+  }
+
+  /* Accessible keyboard focus indicator */
+  :focus-visible {
+    outline: 2px solid var(--skin-primary, #CC0000);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   ::selection {
@@ -120,16 +139,16 @@ html[data-skin="iron"] {
 
   /* ── Glass panel ── */
   .web-panel {
-    background: rgba(8, 8, 20, 0.72);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid color-mix(in srgb, var(--skin-primary) 30%, transparent);
+    background: rgba(19, 13, 32, 0.72);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid #29203B;
     border-radius: 4px;
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--skin-primary) 6%, transparent),
-      inset 0 0 40px color-mix(in srgb, var(--skin-primary) 4%, transparent),
-      0 20px 60px rgba(0, 0, 0, 0.8);
-    transition: border-color 0.6s ease, box-shadow 0.6s ease;
+      0 0 0 1px rgba(124, 58, 237, 0.06),
+      inset 0 0 40px rgba(124, 58, 237, 0.04),
+      0 20px 60px rgba(0, 0, 0, 0.85);
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
     contain: layout;
   }
 

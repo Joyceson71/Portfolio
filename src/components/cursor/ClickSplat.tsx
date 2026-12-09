@@ -170,13 +170,13 @@ function IronSpiderStarkSVG() {
 
 function WebSplatDecal({ skin }: { skin: SkinMode }) {
   switch (skin) {
-    case "miles":
+    case "void":
       return <MilesBioShockSVG />;
-    case "venom":
+    case "obsidian":
       return <VenomSymbioteSVG />;
-    case "iron":
+    case "eclipse":
       return <IronSpiderStarkSVG />;
-    case "classic":
+    case "spectral":
     default:
       return <ClassicWebSVG />;
   }

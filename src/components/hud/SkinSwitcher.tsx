@@ -7,10 +7,10 @@ import { spiderAudio } from "@/lib/spider-audio";
 // ── Skin / Suit Switcher (upgraded: 4 skins + Venom) ──────────
 
 const SUIT_AUDIO_FREQ: Record<SkinMode, number> = {
-  classic: 750,
-  miles: 960,
-  venom: 380,
-  iron: 1150,
+  spectral: 750,
+  void: 960,
+  obsidian: 380,
+  eclipse: 1150,
 };
 
 export function SkinSwitcher() {
@@ -26,8 +26,8 @@ export function SkinSwitcher() {
       data-interactive
     >
       <span className="font-mono text-[9px] uppercase tracking-wider text-white/50 px-1.5 hidden sm:inline-flex items-center gap-1.5">
-        <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--skin-primary, #CC0000)" }} />
-        Suit:
+        <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--skin-primary, #7C3AED)" }} />
+        Theme:
       </span>
       {skins.map(([id, config], idx) => {
         const isActive = skin === id;
@@ -54,10 +54,10 @@ export function SkinSwitcher() {
             <span
               className="w-2 h-2 rounded-full flex-shrink-0 transition-transform duration-200"
               style={{
-                background: id === "venom" ? "linear-gradient(135deg, #ffffff 40%, #a855f7 100%)" : config.primary,
+                background: id === "obsidian" ? "linear-gradient(135deg, #8B5CF6 40%, #D8D4E8 100%)" : config.primary,
                 boxShadow: isActive
-                  ? id === "venom"
-                    ? "0 0 8px #ffffff, 0 0 14px #a855f7"
+                  ? id === "obsidian"
+                    ? "0 0 8px #D8D4E8, 0 0 14px #8B5CF6"
                     : `0 0 10px ${config.primary}`
                   : "none",
               }}

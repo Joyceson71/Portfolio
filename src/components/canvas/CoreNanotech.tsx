@@ -21,8 +21,8 @@ export function CoreNanotech({
   mouseX,
   mouseY,
   scrollProgress,
-  skinColor = "#CC0000",
-  skinAccent = "#0047FF",
+  skinColor = "#7C3AED",
+  skinAccent = "#A855F7",
 }: CoreNanotechProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const icosaRef = useRef<THREE.Mesh>(null!);

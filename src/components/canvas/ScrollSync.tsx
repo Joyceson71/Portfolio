@@ -8,14 +8,12 @@ import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 
 const SECTION_THRESHOLDS: { id: import("@/lib/constants").SectionId; min: number }[] = [
-  { id: "hero",        min: 0.00 },
-  { id: "origins",     min: 0.12 },
-  { id: "arsenal",     min: 0.26 },
-  { id: "work",        min: 0.42 },
-  { id: "credentials", min: 0.58 },
-  { id: "timeline",    min: 0.70 },
-  { id: "reviews",     min: 0.82 },
-  { id: "contact",     min: 0.92 },
+  { id: "hero",      min: 0.00 },
+  { id: "work",      min: 0.16 },
+  { id: "origins",   min: 0.40 },
+  { id: "arsenal",   min: 0.60 },
+  { id: "education", min: 0.78 },
+  { id: "contact",   min: 0.90 },
 ];
 
 export function ScrollSync() {

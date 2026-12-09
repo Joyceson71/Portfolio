@@ -45,7 +45,7 @@ export const useStore = create<WebVerseStore>((set) => ({
   setActiveSection: (s) => set({ activeSection: s }),
 
   // Skin
-  skin: "classic",
+  skin: "spectral",
   setSkin: (s) => set({ skin: s }),
 
   // SFX

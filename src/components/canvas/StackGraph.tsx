@@ -6,10 +6,6 @@ import * as THREE from "three";
 import { SKILLS, CLUSTER_CENTERS, type SkillCluster } from "@/lib/constants";
 
 // ── Force-directed skill constellation ──────────────────────────
-// Each skill is a glowing sphere node. Nodes in the same cluster
-// connect with web strands. Hovering a node (3D raycasting) pulls
-// it forward and highlights connections.
-
 // Deterministic LCG pseudo-random to give stable positions across HMR/re-renders
 function lcg(seed: number) {
   let s = seed;
@@ -20,16 +16,15 @@ function lcg(seed: number) {
 }
 
 const CLUSTER_COLORS: Record<SkillCluster, string> = {
-  frontend: "#61dafb",
+  web: "#61dafb",
   creative: "#CC0000",
-  backend:  "#6cc24a",
-  devops:   "#eab308",
+  ai: "#a855f7",
+  security: "#1793d1",
 };
 
 interface NodeData {
   position: THREE.Vector3;
   cluster: SkillCluster;
-  level: number;
   name: string;
   color: string;
 }
@@ -44,18 +39,28 @@ function buildNodes(): NodeData[] {
       position: new THREE.Vector3(
         center[0] + Math.cos(angle) * r,
         center[1] + Math.sin(angle) * r,
-        center[2] + (rand() - 0.5) * 0.8,
+        center[2] + (rand() - 0.5) * 0.8
       ),
       cluster: skill.cluster,
-      level: skill.level,
       name: skill.name,
       color: CLUSTER_COLORS[skill.cluster],
     };
   });
 }
 
-function ConnectingStrand({ a, b, color }: { a: THREE.Vector3; b: THREE.Vector3; color: string }) {
-  const pts = useMemo(() => new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z]), [a, b]);
+function ConnectingStrand({
+  a,
+  b,
+  color,
+}: {
+  a: THREE.Vector3;
+  b: THREE.Vector3;
+  color: string;
+}) {
+  const pts = useMemo(
+    () => new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z]),
+    [a, b]
+  );
   return (
     <line>
       <bufferGeometry>
@@ -69,22 +74,21 @@ function ConnectingStrand({ a, b, color }: { a: THREE.Vector3; b: THREE.Vector3;
 interface SkillNodeProps {
   data: NodeData;
   index: number;
+  active: boolean;
 }
 
-function SkillNode({ data, index }: SkillNodeProps) {
+function SkillNode({ data, index, active }: SkillNodeProps) {
   const meshRef = useRef<THREE.Mesh>(null!);
   useFrame((state) => {
-    if (!meshRef.current) return;
+    if (!active || !meshRef.current) return;
     const t = state.clock.elapsedTime + index * 0.4;
     meshRef.current.position.y = data.position.y + Math.sin(t * 0.6) * 0.12;
     meshRef.current.rotation.y += 0.008;
   });
 
-  const size = 0.08 + (data.level / 100) * 0.14;
-
   return (
     <mesh ref={meshRef} position={data.position}>
-      <sphereGeometry args={[size, 16, 16]} />
+      <sphereGeometry args={[0.14, 14, 14]} />
       <meshStandardMaterial
         color={data.color}
         emissive={data.color}
@@ -104,13 +108,17 @@ export function StackGraph({ scrollProgress }: StackGraphProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const nodes = useMemo(() => buildNodes(), []);
 
-  // Visible only in arsenal range 0.28–0.46
-  const localT = Math.max(0, Math.min(1, (scrollProgress - 0.28) / 0.18));
-  const fadeOut = scrollProgress > 0.46 ? Math.max(0, 1 - (scrollProgress - 0.46) / 0.08) : 1;
+  // Visible in arsenal range 0.56–0.78
+  const localT = Math.max(0, Math.min(1, (scrollProgress - 0.56) / 0.14));
+  const fadeOut =
+    scrollProgress > 0.72
+      ? Math.max(0, 1 - (scrollProgress - 0.72) / 0.08)
+      : 1;
   const scale = localT * fadeOut;
+  const isVisible = scale > 0.01;
 
-  useFrame((state, delta) => {
-    if (!groupRef.current) return;
+  useFrame((_, delta) => {
+    if (!isVisible || !groupRef.current) return;
     groupRef.current.rotation.y += delta * 0.04;
   });
 
@@ -129,22 +137,41 @@ export function StackGraph({ scrollProgress }: StackGraphProps) {
   }, [nodes]);
 
   return (
-    <group ref={groupRef} scale={[scale, scale, scale]}>
+    <group
+      ref={groupRef}
+      visible={isVisible}
+      scale={[scale, scale, scale]}
+    >
       {strands.map((strand, i) => (
-        <ConnectingStrand key={i} a={strand.a} b={strand.b} color={strand.color} />
+        <ConnectingStrand
+          key={i}
+          a={strand.a}
+          b={strand.b}
+          color={strand.color}
+        />
       ))}
       {nodes.map((node, i) => (
-        <SkillNode key={node.name} data={node} index={i} />
+        <SkillNode
+          key={node.name}
+          data={node}
+          index={i}
+          active={isVisible}
+        />
       ))}
 
       {/* Cluster center glows */}
-      {(Object.entries(CLUSTER_CENTERS) as [SkillCluster, [number, number, number]][]).map(([cluster, center]) => (
-        <mesh key={cluster} position={new THREE.Vector3(...center)}>
-          <sphereGeometry args={[0.18, 16, 16]} />
+      {(
+        Object.entries(CLUSTER_CENTERS) as [
+          SkillCluster,
+          [number, number, number],
+        ][]
+      ).map(([cluster, center]) => (
+        <mesh key={cluster} position={center}>
+          <sphereGeometry args={[0.18, 14, 14]} />
           <meshStandardMaterial
             color={CLUSTER_COLORS[cluster]}
             emissive={CLUSTER_COLORS[cluster]}
-            emissiveIntensity={4}
+            emissiveIntensity={3.5}
             transparent
             opacity={0.6}
           />

@@ -9,14 +9,12 @@ import { useStore } from "@/lib/store";
 // Each waypoint has a normalised scroll progress (0–1), a camera position,
 // and a lookAt target. The rig interpolates between them based on scrollProgress.
 const WAYPOINTS: { t: number; pos: [number, number, number]; look: [number, number, number] }[] = [
-  { t: 0.00, pos: [0,  2, 15], look: [0, 0, 0] },   // Hero Rooftop
-  { t: 0.14, pos: [0,  0, 12], look: [0, 0, 0] },   // Origins
-  { t: 0.28, pos: [-3, 1, 10], look: [0, 0, 0] },   // Arsenal
-  { t: 0.46, pos: [ 3,-1,  9], look: [0, 0, 0] },   // Work
-  { t: 0.60, pos: [ 0, 2, 11], look: [0, 0, 0] },   // Credentials
-  { t: 0.72, pos: [-2, 0,  9], look: [0, 0, 0] },   // Timeline
-  { t: 0.84, pos: [ 1,-1, 10], look: [0, 0, 0] },   // Reviews
-  { t: 1.00, pos: [ 0, 3, 14], look: [0, 0, 0] },   // Contact
+  { t: 0.00, pos: [0,  2, 15], look: [0, 0, 0] },   // Hero
+  { t: 0.22, pos: [3, -1,  9], look: [0, 0, 0] },   // Work
+  { t: 0.45, pos: [0,  0, 12], look: [0, 0, 0] },   // Origins
+  { t: 0.65, pos: [-3, 1, 10], look: [0, 0, 0] },   // Arsenal
+  { t: 0.82, pos: [0,  2, 11], look: [0, 0, 0] },   // Education
+  { t: 1.00, pos: [0,  3, 14], look: [0, 0, 0] },   // Contact
 ];
 
 // Build a CatmullRomCurve3 from the waypoint positions
