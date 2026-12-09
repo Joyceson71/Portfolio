@@ -1,69 +1,45 @@
-# Joyceson Danielraj — Portfolio
+# Joyceson Danielraj — GHOST Portfolio
 
-Portfolio website for **Joyceson Danielraj**, an Electronics and Communication Engineering student at **Kings Engineering College** exploring full-stack web development, cybersecurity, Linux systems, and local AI.
+An experimental, chapter-based portfolio for Joyceson Danielraj, an Electronics and Communication Engineering student at Kings Engineering College interested in full-stack development, web security, Linux systems, and local AI.
 
-Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Three.js / React Three Fiber**, featuring a Spider-Verse / Web-Verse visual theme with suit-based CSS theming, keyboard shortcuts, an interactive terminal, and graceful fallbacks for reduced-motion or non-WebGL environments.
+Built with Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Three.js, and React Three Fiber. The site uses an editorial archive structure, a procedural shader apparition, responsive chapter navigation, reduced-motion support, and a functional contact form connected to `/api/contact`.
 
-## Featured Projects
+## Featured work
 
-- **GhostOS** *(Experimental)* — Arch Linux-based personal distribution with Hyprland desktop and recovery utilities
-- **LUNA-AI** *(Experimental Adaptation)* — Cross-platform voice AI assistant with local voice pipeline memory/latency optimizations
-- **Kings LMS** — Full-stack Campus Learning & Management System (`https://kings-lms.vercel.app/`)
-- **Quiz Arena** — Technical quiz competition platform with Supabase Realtime (`https://quizarena71.vercel.app/`)
-- **SmartBiz OS** — 3D business operations workspace (`https://smart-biz-inky.vercel.app/`)
-- **HackQuest — Meeting Compiler** *(Team Project)* — AWS Lambda, DynamoDB, Bedrock & Next.js meeting extraction pipeline (`https://commitlog-hackquest.vercel.app`)
-- **J-RICE** — Modular Hyprland desktop dotfiles for Kali Linux Rolling
-- **Web Plus Security** *(Learning Project)* — Web development and security fundamentals labs
-- **Web-Verse Portfolio** — This Next.js 16 + React Three Fiber portfolio (`https://portfolio-jodan.vercel.app/`)
+- **GhostOS** — Experimental Arch-based Linux distribution with a Hyprland desktop. [Repository](https://github.com/Joyceson71/GhostOS) · [0.5.1 Alpha release](https://github.com/Joyceson71/GhostOS/releases/tag/v0.5.1-alpha)
+- **LUNA-AI** — Experimental adaptation of LUNA 8.4, documenting Gemini Live and local model providers. [Repository](https://github.com/Joyceson71/LUNA-AI)
+- **Kings LMS** — Campus learning and management platform. [Repository](https://github.com/Joyceson71/kings-lms) · [Live site](https://kings-lms.vercel.app/)
+- **Quiz App** — Technical quiz competition platform. [Repository](https://github.com/Joyceson71/Quiz-app) · [Live site](https://quizarena71.vercel.app/)
+- **SmartBiz OS** — Business operations workspace. [Repository](https://github.com/Joyceson71/smart_biz) · [Live site](https://smart-biz-inky.vercel.app/)
+- **HackQuest — Meeting Compiler** — Team-built meeting transcript pipeline. [Repository](https://github.com/Joyceson71/hackquest) · [Live site](https://commitlog-hackquest.vercel.app/)
+- **J-RICE** — Hyprland dotfiles for Kali Linux. [Repository](https://github.com/Joyceson71/jrice)
+- **Web Plus Security** — Web development and security learning exercises. [Repository](https://github.com/Joyceson71/web_plus_security)
+- **GHOST Portfolio** — This portfolio reconstruction. [Repository](https://github.com/Joyceson71/Portfolio) · [Live site](https://portfolio-jodan.vercel.app/)
 
-## Getting Started
+## Run locally
 
-### Prerequisites
+Requirements: Node.js 20+ and npm.
 
-- Node.js 20+
-- npm
-
-### Installation
-
-```bash
-git clone https://github.com/Joyceson71/Portfolio.git
-cd Portfolio
+```sh
 npm ci
+npm run dev
 ```
 
-### Environment Variables (Contact API)
+## Contact delivery
 
-The `/api/contact` route uses Nodemailer with server-only SMTP environment variables. Copy `.env.example` to `.env.local` and configure your SMTP credentials:
+The contact form posts to `/api/contact` and uses Nodemailer. Copy `.env.example` to `.env.local` and configure the server-only SMTP variables. Without valid SMTP credentials the endpoint returns HTTP 503 and the form offers the direct email address instead.
 
-```bash
-cp .env.example .env.local
-```
-
-Variables in `.env.example`:
-
-- `SMTP_HOST` — SMTP server hostname (e.g., `smtp.gmail.com`)
+- `SMTP_HOST` — SMTP server hostname (defaults to `smtp.gmail.com`)
 - `SMTP_PORT` — SMTP port (`587` for STARTTLS or `465` for implicit TLS)
-- `SMTP_USER` — SMTP account username
-- `SMTP_PASS` — SMTP password or app-specific password
-- `SMTP_FROM` *(optional)* — Custom sender email address
-- `CONTACT_RECIPIENT_EMAIL` *(optional)* — Overrides default recipient (`joycesondanielraj28@gmail.com`)
+- `SMTP_USER` and `SMTP_PASS` — SMTP credentials
+- `SMTP_FROM` — Optional sender override
+- `CONTACT_RECIPIENT_EMAIL` — Optional recipient override (defaults to `joycesondanielraj28@gmail.com`)
 
-If SMTP credentials are not configured, `/api/contact` returns HTTP `503` without logging personal data or falsely reporting delivery.
+## Validation
 
-### Development & Validation Commands
-
-```bash
-npm run dev          # Start development server
-npm run lint         # Run ESLint
-npx tsc --noEmit     # Run TypeScript type check
-npm run build        # Production build
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
+git diff --check
 ```
-
-## Deployment
-
-Deploy directly to **Vercel** or any Node.js hosting platform supporting Next.js 16 App Router. Configure the `SMTP_*` environment variables in your hosting provider's project settings for the contact form to deliver emails.
-
-## Contact
-
-- **Email:** [joycesondanielraj28@gmail.com](mailto:joycesondanielraj28@gmail.com)
-- **GitHub:** [github.com/Joyceson71](https://github.com/Joyceson71)
