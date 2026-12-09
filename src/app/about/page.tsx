@@ -1,3 +1,4 @@
 import { redirect } from "next/navigation";
-
-export default function AboutPage() { redirect("/#presence"); }
+export default function Page() {
+  redirect("/portfolio#about");
+}

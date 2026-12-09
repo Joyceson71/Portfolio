@@ -1,3 +1,4 @@
 import { redirect } from "next/navigation";
-
-export default function WorkPage() { redirect("/#archive"); }
+export default function Page() {
+  redirect("/portfolio#projects");
+}

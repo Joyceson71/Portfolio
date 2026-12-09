@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swa
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["400", "500", "700"], display: "swap" });
 const display = Bebas_Neue({ subsets: ["latin"], variable: "--font-display", weight: "400", display: "swap" });
 
-const title = "GHOST — Joyceson Danielraj | Full-Stack Developer & Cybersecurity Enthusiast";
-const description = "An atmospheric chapter-based portfolio by Joyceson Danielraj, exploring full-stack development, cybersecurity, Linux systems, and local AI.";
+const title = "GHOST: The Unseen World — Joyceson Danielraj";
+const description = "An explorable 3D portfolio by Joyceson Danielraj, exploring full-stack development, cybersecurity, Linux systems, and local AI.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(PROFILE.siteUrl),

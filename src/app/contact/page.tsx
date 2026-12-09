@@ -1,3 +1,4 @@
 import { redirect } from "next/navigation";
-
-export default function ContactPage() { redirect("/#transmission"); }
+export default function Page() {
+  redirect("/portfolio#contact");
+}
