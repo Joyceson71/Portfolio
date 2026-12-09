@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  WEB-VERSE PORTFOLIO — Single Source of Truth
+//  PORTFOLIO CONTENT — Single Source of Truth
 //  All personal info, projects, skills, education & nav live here.
 // ─────────────────────────────────────────────────────────────
 
@@ -272,15 +272,15 @@ export const PROJECTS: ProjectDetail[] = [
     category: "Web Development",
     filter: "web",
     kind: "Personal Project",
-    tagline: "GhostOS-Inspired Digital Apparition Portfolio",
-    desc: "Interactive developer portfolio built with Next.js 16 App Router, React Three Fiber procedural apparition geometry, spectral cursor trails, theme switching, and a simulated GhostOS terminal.",
+    tagline: "A chapter-based portfolio in an abandoned digital world",
+    desc: "Next.js 16 portfolio with an editorial chapter structure, a custom procedural Three.js apparition, responsive navigation, and an SMTP-backed contact form.",
     tech: ["Next.js 16", "React 19", "TypeScript", "Three.js", "R3F", "Tailwind CSS v4"],
     demo: "https://portfolio-jodan.vercel.app/",
     github: "https://github.com/Joyceson71/Portfolio",
     highlights: [
-      "Scroll-driven 3D camera rig, procedural apparition silhouette, and volumetric-style fog",
-      "Spectral cursor trail, hover light reveal, and optional Web Audio feedback",
-      "Multi-theme spectral CSS tokens with keyboard shortcuts and reduced-motion fallbacks",
+      "Procedural shader silhouette and restrained atmospheric environment",
+      "Responsive chapter navigation and reduced-motion support",
+      "Accessible contact form connected to the portfolio SMTP route",
     ],
   },
 ];
