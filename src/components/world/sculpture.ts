@@ -55,8 +55,8 @@ export function spectralFigure() {
     float grain=fract(sin(dot(floor(vP*85.),vec3(12.9,78.2,33.1)))*43758.5);
     float veil=sin(vP.y*11.+sin(vP.x*16.)+vP.z*7.-time*.45);
     float edge=.22+.78*smoothstep(-.15,.55,vP.y+.12*veil+.12*grain);
-    float light=.27+.54*max(0.,dot(n,normalize(vec3(-.7,.8,.65))))+.38*rim;
-    gl_FragColor=vec4(mix(vec3(.37,.48,.47),vec3(.85,.91,.84),light)*light*intensity,opacity*edge*(.80+.19*rim));}`,
+    float pleat=.5+.5*sin(31.*atan(vP.z,vP.x)+1.9*sin(vP.y*2.)+vP.y*3.); float wool=.7+.23*pleat+.07*grain;float light=.17+.49*max(0.,dot(n,normalize(vec3(-.7,.8,.65))))+.38*rim;
+    gl_FragColor=vec4(mix(vec3(.37,.48,.47),vec3(.85,.91,.84),light)*light*intensity*wool,opacity*edge*(.72+.23*pleat)*(.88+.12*rim));}`,
   });
   function piece(parent: T.Group, sections: Section[], folds: number) {
     const mesh = new T.Mesh(loft(sections, folds), material);
@@ -148,7 +148,7 @@ export function spectralFigure() {
     );
     strand.rotation.y = 0.06 * Math.sin(a);
   }
-  head.position.y = 2.08;
+  head.rotation.z = -.096; head.rotation.x=.105; head.position.y = 2.045;
   body.add(head);
   // Sculpt sockets, cheekbones, brow, nose and lips into one continuous face.
   const faceGeometry = new T.SphereGeometry(1, 56, 42);
@@ -183,20 +183,20 @@ export function spectralFigure() {
   }
   faceGeometry.computeVertexNormals();
   const faceMaterial = new T.MeshStandardMaterial({
-    color: 0xc5c8bb,
+    color: 0x747c74,
     roughness: 0.92,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.72,
     depthWrite: false,
   });
   const face = new T.Mesh(faceGeometry, faceMaterial);
   head.add(face);
   // An open hood leaves the recessed face in shadow.
   const hood = new T.Mesh(
-    new T.SphereGeometry(0.255, 40, 24, 0.84, Math.PI * 2 - 1.68, 0.02, 2.35),
+    new T.SphereGeometry(0.255, 40, 24, 0.62, Math.PI * 2 - 1.24, 0.02, 2.35),
     material,
   );
-  hood.rotation.y = Math.PI / 2;
+  hood.rotation.y = Math.PI / 2 - .19;
   hood.position.set(0, 0.3, -0.03);
   hood.scale.set(1, 1.28, 1);
   head.add(hood);
