@@ -65,11 +65,15 @@ function mountWorld(
     ghost = createObserver();
   scene.background = new T.Color(0x263332);
   scene.fog = new T.FogExp2(0x344441, 0.043);
-  const sky = new T.HemisphereLight(0xc5d6ce, 0x4a4841, 1.55);
-  const moon = new T.DirectionalLight(0xc3d2ca, 2.1);
+  const sky = new T.HemisphereLight(0xa6bdb8, 0x262a28, 0.72);
+  const moon = new T.DirectionalLight(0xb7c9c3, 1.65);
   moon.position.set(5, 8, -2);
+  const entranceLight = new T.PointLight(0xc0d3c8, 18, 13, 2);
+  entranceLight.position.set(-3.6, 4.7, 8);
+  const corridorLight = new T.PointLight(0x9cbaae, 13, 11, 2);
+  corridorLight.position.set(2.9, 5.1, -10);
   const group = new T.Group();
-  group.add(world.root, ghost.body, sky, moon);
+  group.add(world.root, ghost.body, sky, moon, entranceLight, corridorLight);
   scene.add(group);
   const occluders = world.root.children.filter(
     (c) => c instanceof T.InstancedMesh,
@@ -479,6 +483,7 @@ function mountWorld(
     }
     if (publish > 0.18) {
       publish = 0;
+      canvas.dataset.renderTriangles = String(gl.info.render.triangles);
       p.report({
         room,
         state,
@@ -491,6 +496,7 @@ function mountWorld(
   };
   return () => {
     run.current = null;
+    ghost.dispose();
     window.removeEventListener("keydown", key);
     window.removeEventListener("keyup", up);
     window.removeEventListener("blur", clear);
@@ -508,6 +514,7 @@ function mountWorld(
           const mat = m as T.MeshStandardMaterial;
           resources.add(mat);
           if (mat.map) resources.add(mat.map);
+          if (mat.normalMap) resources.add(mat.normalMap);
         }
       }
     });
@@ -521,6 +528,7 @@ export default function Engine(props: Props) {
   useEffect(() => {
     const update = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", update);
+    update();
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   return (

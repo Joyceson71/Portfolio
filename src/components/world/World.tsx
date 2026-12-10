@@ -93,15 +93,16 @@ export default function World() {
       setReduced(mq.matches);
       if (mq.matches) window.location.replace("/portfolio");
     };
-    const frame = requestAnimationFrame(() => {
+    // Mount even when a background preview throttles animation frames.
+    const startup = window.setTimeout(() => {
       update();
       setQuality(innerWidth < 720 ? "LOW" : "HIGH");
       setReady(true);
-    });
+    }, 0);
     mq.addEventListener("change", update);
 
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearTimeout(startup);
       mq.removeEventListener("change", update);
     };
   }, []);
@@ -224,7 +225,9 @@ export default function World() {
         </div>
       </header>
       <div className="topline">
-        <span className="statusdot" /> ENVIRONMENT LIVE <i /> VOLUME 01
+        <span className="statusdot" />{" "}
+        {failed ? "ENVIRONMENT UNAVAILABLE" : metrics.triangles > 0 ? "ENVIRONMENT LIVE" : "ENVIRONMENT LOADING"}
+        <i /> VOLUME 01
       </div>
       {arrival ? (
         <div className="intro">

@@ -45,18 +45,38 @@ export function spectralFigure() {
       opacity: { value: 1 },
       intensity: { value: 1 },
     },
-    vertexShader: `uniform float time; varying vec3 vN,vV,vP; void main(){
+    vertexShader: `uniform float time; varying vec3 vN,vV,vP,vWorld; void main(){
       vec3 p=position;float hem=1.-smoothstep(.0,2.,p.y);
       p.x+=sin(time*.72+p.y*3.+p.z*6.)*.036*hem;
       p.z+=sin(time*.59+p.x*8.+p.y*2.)*.045*hem;
-      vec4 mv=modelViewMatrix*vec4(p,1.);vP=p;vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `uniform float time,opacity,intensity;varying vec3 vN,vV,vP;
+      vec4 mv=modelViewMatrix*vec4(p,1.);vP=p;vV=-mv.xyz;vN=normalMatrix*normal;
+      vWorld=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `uniform float time,opacity,intensity;varying vec3 vN,vV,vP,vWorld;
+    float hash(vec3 p) { return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+    float density(vec3 p) {
+      vec3 i=floor(p), f=fract(p);
+      f=f*f*(3.-2.*f);
+      return mix(
+        mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+        mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+    }
     void main(){vec3 n=normalize(vN);float rim=pow(1.-abs(dot(n,normalize(vV))),1.5);
     float grain=fract(sin(dot(floor(vP*85.),vec3(12.9,78.2,33.1)))*43758.5);
     float veil=sin(vP.y*11.+sin(vP.x*16.)+vP.z*7.-time*.45);
     float edge=.22+.78*smoothstep(-.15,.55,vP.y+.12*veil+.12*grain);
     float pleat=.5+.5*sin(31.*atan(vP.z,vP.x)+1.9*sin(vP.y*2.)+vP.y*3.); float wool=.7+.23*pleat+.07*grain;float light=.17+.49*max(0.,dot(n,normalize(vec3(-.7,.8,.65))))+.38*rim;
-    gl_FragColor=vec4(mix(vec3(.37,.48,.47),vec3(.85,.91,.84),light)*light*intensity*wool,opacity*edge*(.72+.23*pleat)*(.88+.12*rim));}`,
+    float cloud=density(vWorld*5.+vec3(0.,-time*.24,time*.11));
+    float field=.48*smoothstep(.12,2.55,vWorld.y)+.52*cloud;
+    float boundary=mix(1.02,-.09,smoothstep(0.,.84,opacity));
+    float coverage=smoothstep(boundary,boundary+.14,field);
+    float fracture=coverage*(1.-smoothstep(boundary+.14,boundary+.27,field));
+    float distanceFade=exp(-.00145*dot(vV,vV));
+    vec3 color=mix(vec3(.37,.48,.47),vec3(.85,.91,.84),light)*light*intensity*wool;
+    color+=vec3(.19,.29,.27)*fracture*rim;
+    gl_FragColor=vec4(color,opacity*coverage*distanceFade*edge*(.72+.23*pleat)*(.88+.12*rim));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`,
   });
   function piece(parent: T.Group, sections: Section[], folds: number) {
     const mesh = new T.Mesh(loft(sections, folds), material);
