@@ -1,10 +1,42 @@
 import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { spectralFigure } from "./sculpture";
 import { rooms } from "./plan";
 export function createObserver() {
   const figure = spectralFigure();
   const { body, head, material, eyes } = figure;
-  body.position.set(1.05, 0.15, 4.2);
+  const fallback = new T.Group();
+  fallback.add(...body.children.slice());
+  body.add(fallback);
+  let disposed = false;
+  let nunHead: T.Object3D | undefined;
+  const drapery: { weights: number[]; index: number }[] = [];
+  const entrance = new T.Vector3(1.32, 0.04, 7.35);
+  const costume = new Set<T.MeshStandardMaterial>();
+  new GLTFLoader().load("/models/valak.glb", ({ scene }) => {
+    scene.traverse((part) => {
+      if (!(part instanceof T.Mesh)) return;
+      const fabric = part.material as T.MeshStandardMaterial;
+      if (disposed) {
+        part.geometry.dispose();
+        fabric.map?.dispose();
+        fabric.normalMap?.dispose();
+        fabric.dispose();
+      } else {
+        fabric.alphaHash = true;
+        costume.add(fabric);
+        const index = part.morphTargetDictionary?.Draft;
+        if (index !== undefined && part.morphTargetInfluences) {
+          drapery.push({ weights: part.morphTargetInfluences, index });
+        }
+      }
+    });
+    if (disposed) return;
+    body.add(scene);
+    fallback.visible = false;
+    nunHead = scene.getObjectByName("Head");
+  }, undefined, (error) => console.warn("Nun model could not load", error));
+  body.position.copy(entrance);
   let state = "DORMANT",
     age = 0,
     fade = 1,
@@ -89,31 +121,45 @@ export function createObserver() {
       body.position.z = T.MathUtils.damp(body.position.z, goal.z, 0.24, dt);
     }
     fade = T.MathUtils.damp(fade, state === "VANISHING" ? 0 : 1, 2, dt);
-    body.position.y = 0.15 + 0.06 * Math.sin(phase * 0.77);
-    body.scale.y = 1 + 0.012 * Math.sin(phase * 1.3);
+    body.position.y = entrance.y + 0.012 * Math.sin(phase * 0.65);
+    body.scale.y = 1 + 0.003 * Math.sin(phase * 1.1);
     const yaw = Math.atan2(
       cam.position.x - body.position.x,
       cam.position.z - body.position.z,
     );
-    body.rotation.y += Math.sin(yaw - body.rotation.y) * dt * 0.9;
-    head.rotation.y = T.MathUtils.clamp(
-      Math.sin(yaw - body.rotation.y),
-      -0.6,
-      0.6,
+    const moving = state === "GUIDING" || state === "WANDERING" || state === "APPROACHING";
+    const heading = moving && Math.hypot(goal.x - body.position.x, goal.z - body.position.z) > 0.3
+      ? Math.atan2(goal.x - body.position.x, goal.z - body.position.z)
+      : watching ? yaw : body.rotation.y;
+    body.rotation.y += Math.sin(heading - body.rotation.y) * dt * 0.8;
+    head.rotation.y = T.MathUtils.damp(
+      head.rotation.y,
+      T.MathUtils.clamp(Math.sin(yaw - body.rotation.y), -0.55, 0.55),
+      2.2,
+      dt,
     );
+    head.rotation.x = 0.105 + Math.sin(phase * 0.63) * 0.035;
+    head.rotation.z = -0.096 + Math.sin(phase * 0.42) * 0.025;
     material.uniforms.time.value = phase;
     material.uniforms.opacity.value = fade * (0.84 + 0.16 * shift);
     material.uniforms.intensity.value = 1.25 + 0.47 * shift;
     figure.faceMaterial.opacity = fade * 0.84;
     eyes.opacity = fade * 0.5;
+    if (nunHead) {
+      nunHead.rotation.set(0.045 + 0.012 * Math.sin(phase * 0.43),
+        head.rotation.y * 0.77, -0.047 + 0.009 * Math.sin(phase * 0.31), "YXZ");
+    }
+    for (const fabric of costume) fabric.opacity = fade;
+    const draft = 0.45 + 0.28 * Math.sin(phase * 0.81) + 0.18 * Math.sin(phase * 1.37);
+    for (const { weights, index } of drapery) weights[index] = draft;
     return state;
   }
   function reset() {
     state = "DORMANT";
     age = phase = dwell = lastRoom = 0;
     fade = 1;
-    body.position.set(1.05, 0.15, 4.2);
+    body.position.copy(entrance);
     head.rotation.set(0, 0, 0);
   }
-  return { ...figure, tick, reset };
+  return { ...figure, tick, reset, dispose() { disposed = true; } };
 }
