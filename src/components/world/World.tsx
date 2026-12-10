@@ -96,7 +96,9 @@ export default function World() {
     // Mount even when a background preview throttles animation frames.
     const startup = window.setTimeout(() => {
       update();
-      setQuality(innerWidth < 720 ? "LOW" : "HIGH");
+      // Start conservatively; visitors can raise quality in World settings.
+      // High DPR plus the reflective scene is costly on many laptops.
+      setQuality(innerWidth < 900 ? "LOW" : "MEDIUM");
       setReady(true);
     }, 0);
     mq.addEventListener("change", update);

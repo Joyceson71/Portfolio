@@ -43,8 +43,8 @@ textarea:focus-visible {
   outline-offset: 4px;
 }
 .world-shell {
-  height: 100svh;
-  min-height: 450px;
+  height: 100dvh;
+  min-height: min(450px, 100dvh);
   position: relative;
   overflow: hidden;
   background: radial-gradient(
@@ -80,7 +80,7 @@ textarea:focus-visible {
     radial-gradient(ellipse at 58% 45%, transparent 37%, #0a101259);
 }
 .film {
-  opacity: 0.12;
+  opacity: 0.07;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.81' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23aaa' filter='url(%23g)' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
 }
 .mast,
@@ -537,6 +537,9 @@ textarea {
   display: none;
 }
 @media (max-width: 750px) {
+  .world-shell {
+    min-height: 100svh;
+  }
   .mast {
     height: 65px;
   }
@@ -554,7 +557,8 @@ textarea {
     bottom: 18%;
   }
   .intro h1 {
-    font-size: clamp(68px, 15vw, 96px);
+    font-size: clamp(48px, 14vw, 84px);
+    margin: 16px 0;
   }
   .byline {
     max-width: 280px;
@@ -567,7 +571,9 @@ textarea {
     height: 60px;
   }
   .launch button {
-    padding: 13px 12px;
+    padding: 12px 9px;
+    gap: 7px;
+    font-size: 11px;
   }
   .location {
     left: 4%;
@@ -597,6 +603,9 @@ textarea {
       linear-gradient(0deg, #0a1011ed, transparent 85%),
       linear-gradient(90deg, #10161555, transparent);
   }
+  .film {
+    display: none;
+  }
 }
 @media (pointer: coarse) and (min-width: 751px) {
   .touchpad {
@@ -612,6 +621,9 @@ textarea {
   }
 }
 @media (max-height: 520px) {
+  .world-shell {
+    min-height: 100dvh;
+  }
   .intro {
     bottom: 17%;
   }

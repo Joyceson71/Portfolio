@@ -539,7 +539,7 @@ export default function Engine(props: Props) {
         presets[props.input.quality].dpr,
       )}
       camera={{ fov: 65, near: 0.06, far: 95 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: false, powerPreference: "low-power" }}
     >
       <Suspense fallback={null}>
         <Simulation {...props} />
