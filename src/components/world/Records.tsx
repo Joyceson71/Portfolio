@@ -7,7 +7,7 @@ export const release =
   "https://github.com/Joyceson71/GhostOS/releases/tag/v0.5.1-alpha";
 export function Record({ id, node = 0 }: { id: number; node?: number }) {
   const p = PROJECTS.find((p) => p.id === id)!;
-  const [layer, setLayer] = useState(node % 3);
+  const [layer, setLayer] = useState(node % (id === 2 ? 6 : 3));
   const [cmd, setCmd] = useState(""),
     [answer, setAnswer] = useState("");
   const layers =
@@ -20,7 +20,7 @@ export function Record({ id, node = 0 }: { id: number; node?: number }) {
           ],
           [
             "ISO",
-            "The 0.5.1 Alpha release includes split ISO files and signed checksum manifests.",
+            "0.5.1 Alpha is the published split ISO with signed checksum manifests. 0.5.2 Alpha is in development.",
           ],
         ]
       : id === 2
@@ -33,6 +33,18 @@ export function Record({ id, node = 0 }: { id: number; node?: number }) {
             [
               "Routines",
               "The upstream LUNA 8.4 project documents scheduled routines and checkpointed background tasks.",
+            ],
+            [
+              "Memory",
+              "A local search retrieves stored context for the assistant.",
+            ],
+            [
+              "Tools",
+              "The upstream desktop assistant routes requests to actions and plugins, with confirmation gates for sensitive operations.",
+            ],
+            [
+              "Privacy",
+              "Speech, model and voice providers may process data remotely. This exhibit is an offline diagram.",
             ],
           ]
         : id === 4
@@ -102,14 +114,16 @@ export function Record({ id, node = 0 }: { id: number; node?: number }) {
               base: layers![0][1],
               desktop: layers![1][1],
               release: layers![2][1],
-              help: "Commands: base, desktop, release, help",
+              kernel:
+                "Upstream Linux on Arch. The published ISO does not ship an independent kernel.",
+              help: "Commands: base, kernel, desktop, release, help",
             };
             setAnswer(info[cmd.trim().toLowerCase()] || info.help);
             setCmd("");
           }}
         >
           <label>
-            Archive terminal
+            GhostOS terminal · simulation
             <input
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
@@ -145,7 +159,7 @@ export function Portfolio() {
         <a href="#contact">Contact</a>
       </nav>
       <header id="about">
-        <span className="kicker">Quick portfolio</span>
+        <span className="kicker">GHOST / Quick portfolio</span>
         <h1>{PROFILE.name}</h1>
         <p>{PROFILE.title}</p>
         <p id="education">

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { witness } from "./witness";
 import { spectralFigure } from "./sculpture";
 import { rooms } from "./plan";
 export function createObserver() {
@@ -8,36 +8,11 @@ export function createObserver() {
   const fallback = new T.Group();
   fallback.add(...body.children.slice());
   body.add(fallback);
-  let disposed = false;
-  let nunHead: T.Object3D | undefined;
-  const drapery: { weights: number[]; index: number }[] = [];
-  const entrance = new T.Vector3(1.32, 0.04, 7.35);
-  const costume = new Set<T.MeshStandardMaterial>();
-  new GLTFLoader().load("/models/valak.glb", ({ scene }) => {
-    scene.traverse((part) => {
-      if (!(part instanceof T.Mesh)) return;
-      const fabric = part.material as T.MeshStandardMaterial;
-      if (disposed) {
-        part.geometry.dispose();
-        fabric.map?.dispose();
-        fabric.normalMap?.dispose();
-        fabric.dispose();
-      } else {
-        fabric.alphaHash = true;
-        costume.add(fabric);
-        const index = part.morphTargetDictionary?.Draft;
-        if (index !== undefined && part.morphTargetInfluences) {
-          drapery.push({ weights: part.morphTargetInfluences, index });
-        }
-      }
-    });
-    if (disposed) return;
-    body.add(scene);
-    fallback.visible = false;
-    nunHead = scene.getObjectByName("Head");
-  }, undefined, (error) => console.warn("Nun model could not load", error));
+  const spirit = witness(body, fallback);
+  const entrance = new T.Vector3(1.38, 0.1, 8.55);
   body.position.copy(entrance);
   let state = "DORMANT",
+    approaching = false,
     age = 0,
     fade = 1,
     phase = 0,
@@ -57,23 +32,40 @@ export function createObserver() {
     explicit: boolean,
     occluders: T.Object3D[],
     near: boolean,
+    intro: number,
+    pulse: number,
+    intensity: number,
   ) {
     age += dt;
     phase += dt;
+    if (approaching && intro === 1) {
+      body.position.copy(entrance);
+      fade = 1;
+    }
+    approaching = intro < 1;
     dwell = lastRoom === room ? dwell + dt : 0;
     lastRoom = room;
     const distance = body.position.distanceTo(cam.position);
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
     );
-    const watching = frustum.containsPoint(
-      body.position.clone().add(new T.Vector3(0, 1.6, 0)),
-    );
+    direction.copy(body.position);
+    direction.y += 1.6;
+    const watching = frustum.containsPoint(direction);
     const enter = (s: string) => {
       state = s;
       age = 0;
     };
-    if (explicit) {
+    if (intro < 1) {
+      age = 0;
+      const approach = T.MathUtils.smoothstep(intro, 0.13, 0.83);
+      body.position.copy(entrance);
+      body.position.z -= (1 - approach) * 11;
+      body.position.x -= (1 - approach) * 1.15;
+      fade =
+        T.MathUtils.smoothstep(intro, 0.12, 0.42) *
+        (1 - 0.4 * Math.exp(-(((intro - 0.82) / 0.07) ** 2)));
+    } else if (explicit) {
       enter("GUIDING");
       const next =
         rooms.find((r, i) => i > 0 && i < 7 && !seen.has(i)) || rooms[0];
@@ -90,7 +82,8 @@ export function createObserver() {
       enter("OBSERVING");
     } else if (
       !["VANISHING", "REAPPEARING"].includes(state) &&
-      age > (state === "DORMANT" ? 6 : 9)
+      intensity > 0 &&
+      age > (state === "DORMANT" ? 9 : 15) / intensity
     ) {
       direction.subVectors(body.position, cam.position);
       direction.y += 1.5;
@@ -99,7 +92,7 @@ export function createObserver() {
       const hidden =
         !watching ||
         (distance > 5 && ray.intersectObjects(occluders, false).length > 0);
-      const roll = Math.random();
+      const roll = 0.5 + 0.5 * Math.sin(Math.floor(phase) * 13.7 + room * 9.1);
       if (
         distance > 19 ||
         (hidden && roll < 0.64) ||
@@ -120,17 +113,23 @@ export function createObserver() {
       body.position.x = T.MathUtils.damp(body.position.x, goal.x, 0.24, dt);
       body.position.z = T.MathUtils.damp(body.position.z, goal.z, 0.24, dt);
     }
-    fade = T.MathUtils.damp(fade, state === "VANISHING" ? 0 : 1, 2, dt);
+    if (intro >= 1)
+      fade = T.MathUtils.damp(fade, state === "VANISHING" ? 0 : 1, 2, dt);
     body.position.y = entrance.y + 0.012 * Math.sin(phase * 0.65);
     body.scale.y = 1 + 0.003 * Math.sin(phase * 1.1);
     const yaw = Math.atan2(
       cam.position.x - body.position.x,
       cam.position.z - body.position.z,
     );
-    const moving = state === "GUIDING" || state === "WANDERING" || state === "APPROACHING";
-    const heading = moving && Math.hypot(goal.x - body.position.x, goal.z - body.position.z) > 0.3
-      ? Math.atan2(goal.x - body.position.x, goal.z - body.position.z)
-      : watching ? yaw : body.rotation.y;
+    const moving =
+      state === "GUIDING" || state === "WANDERING" || state === "APPROACHING";
+    const heading =
+      moving &&
+      Math.hypot(goal.x - body.position.x, goal.z - body.position.z) > 0.3
+        ? Math.atan2(goal.x - body.position.x, goal.z - body.position.z)
+        : watching
+          ? yaw
+          : body.rotation.y;
     body.rotation.y += Math.sin(heading - body.rotation.y) * dt * 0.8;
     head.rotation.y = T.MathUtils.damp(
       head.rotation.y,
@@ -145,21 +144,27 @@ export function createObserver() {
     material.uniforms.intensity.value = 1.25 + 0.47 * shift;
     figure.faceMaterial.opacity = fade * 0.84;
     eyes.opacity = fade * 0.5;
-    if (nunHead) {
-      nunHead.rotation.set(0.045 + 0.012 * Math.sin(phase * 0.43),
-        head.rotation.y * 0.77, -0.047 + 0.009 * Math.sin(phase * 0.31), "YXZ");
-    }
-    for (const fabric of costume) fabric.opacity = fade;
-    const draft = 0.45 + 0.28 * Math.sin(phase * 0.81) + 0.18 * Math.sin(phase * 1.37);
-    for (const { weights, index } of drapery) weights[index] = draft;
+    spirit.animate(
+      phase,
+      head.rotation.y * 0.78,
+      distance,
+      fade,
+      Math.max(
+        shift,
+        pulse,
+        Math.sin(intro * Math.PI) ** 4,
+        state === "REAPPEARING" ? 0.85 : 0,
+      ),
+    );
     return state;
   }
   function reset() {
+    approaching = false;
     state = "DORMANT";
     age = phase = dwell = lastRoom = 0;
     fade = 1;
     body.position.copy(entrance);
     head.rotation.set(0, 0, 0);
   }
-  return { ...figure, tick, reset, dispose() { disposed = true; } };
+  return { ...figure, tick, reset, ...spirit };
 }

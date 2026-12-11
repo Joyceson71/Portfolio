@@ -4,11 +4,21 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { buildStation } from "./station";
+import type { wind } from "./wind";
+import { wallShadow } from "./shadow";
+import { createDirector } from "./director";
 import { createObserver } from "./observer";
 import { passable, presets, roomAt, rooms, type Quality } from "./plan";
 
 export type Input = {
   mode: "arrival" | "walk" | "tour";
+  intro: boolean;
+  audio: ReturnType<typeof wind> | null;
+  intensity: number;
+  pulse: number;
+  pulseEnabled: boolean;
+  handEnabled: boolean;
+  touch: number;
   spectral: boolean;
   echoes: boolean;
   quality: Quality;
@@ -31,6 +41,7 @@ export type Output = {
 };
 type Props = {
   input: Input;
+  finishIntro: () => void;
   report: (o: Output) => void;
   inspect: (id: number, node?: number) => void;
   mirror: () => void;
@@ -63,26 +74,40 @@ function mountWorld(
   const cam = camera as T.PerspectiveCamera,
     world = buildStation(),
     ghost = createObserver();
-  scene.background = new T.Color(0x263332);
-  scene.fog = new T.FogExp2(0x344441, 0.043);
-  const sky = new T.HemisphereLight(0xa6bdb8, 0x262a28, 0.72);
-  const moon = new T.DirectionalLight(0xb7c9c3, 1.65);
+  scene.background = new T.Color(0x050103);
+  scene.fog = new T.FogExp2(0x2b010b, 0.043);
+  const sky = new T.HemisphereLight(0xffe7ea, 0x540012, 0.72);
+  const moon = new T.DirectionalLight(0xffe7ea, 1.15);
   moon.position.set(5, 8, -2);
-  const entranceLight = new T.PointLight(0xc0d3c8, 18, 13, 2);
-  entranceLight.position.set(-3.6, 4.7, 8);
-  const corridorLight = new T.PointLight(0x9cbaae, 13, 11, 2);
-  corridorLight.position.set(2.9, 5.1, -10);
+  const entranceLight = new T.PointLight(0xffe7ea, 15, 11, 2);
+  entranceLight.position.set(1.45, 3.87, 10.3);
+  const corridorLight = new T.PointLight(0xd4193c, 110, 21, 2);
+  corridorLight.position.set(-0.5, 3.6, -4);
   const group = new T.Group();
+  // Stable light count prevents shader recompilation at room boundaries.
+  const localLights = [
+    new T.PointLight(),
+    new T.PointLight(),
+    new T.PointLight(),
+  ];
+  group.add(...localLights);
   group.add(world.root, ghost.body, sky, moon, entranceLight, corridorLight);
+  gl.toneMapping = T.ACESFilmicToneMapping;
+  gl.toneMappingExposure = 0.94;
   scene.add(group);
+  cam.add(ghost.hand);
+  scene.add(cam);
   const occluders = world.root.children.filter(
     (c) => c instanceof T.InstancedMesh,
   );
+  const director = createDirector(world, occluders);
+  const shadow = wallShadow(world.root);
+  let ghostState = "DORMANT";
   const pane = new Reflector(new T.PlaneGeometry(2.1, 3), {
     textureWidth: 256,
     textureHeight: 320,
     clipBias: 0.003,
-    color: 0x89998e,
+    color: 0xd99ca7,
     multisample: 0,
   });
   pane.position.set(-4.38, 2.15, 7.8);
@@ -103,6 +128,7 @@ function mountWorld(
     );
     pane.add(line);
   }
+  const rose = new T.Color(0xff6b7a);
   const target = pane.getRenderTarget(),
     reflect = pane.onBeforeRender.bind(pane);
   let mirrorDue = true;
@@ -113,7 +139,12 @@ function mountWorld(
     world.shift.visible = true;
     const lift = world.shift.position.y;
     world.shift.position.y = 1.8 * (1 - world.phase.value);
+    const showHand = ghost.hand.visible;
+    ghost.hand.visible = false;
+    shadow.double.visible = true;
     reflect(...args);
+    shadow.double.visible = false;
+    ghost.hand.visible = showHand;
     world.shift.position.y = lift;
     world.shift.visible = visible;
   };
@@ -128,7 +159,7 @@ function mountWorld(
   const motes = new T.Points(
     particles,
     new T.PointsMaterial({
-      color: 0xd1d5bf,
+      color: 0xffe7ea,
       opacity: 0.4,
       transparent: true,
       size: 0.021,
@@ -157,7 +188,7 @@ function mountWorld(
     const trace = new T.Mesh(
       traceGeo,
       new T.MeshBasicMaterial({
-        color: 0xa7c6bc,
+        color: 0xff6b7a,
         transparent: true,
         opacity: 0.1 - i * 0.022,
         depthWrite: false,
@@ -184,6 +215,7 @@ function mountWorld(
     skip = 0,
     guide = 0,
     reset = 0,
+    introTime = 0,
     lastQuality = "";
   let dragging = false,
     lastX = 0,
@@ -227,17 +259,34 @@ function mountWorld(
     }
     if (e.code === "KeyE" && !e.repeat) interactAt(0, 0);
   };
+  let handAge = 1,
+    touch = 0;
+  let pending: (() => void) | undefined;
+  function activate(action: () => void, x = 0, y = 0) {
+    if (!latest.current.input.handEnabled) return action();
+    if (pending) return;
+    pending = action;
+    handAge = 0;
+    ghost.hand.rotation.y = -Math.atan(x * cam.aspect * 0.64);
+    ghost.hand.rotation.x = Math.atan(y * 0.64);
+  }
   function interactAt(x: number, y: number) {
     const p = latest.current;
     if (p.input.paused) return;
     ray.setFromCamera(new T.Vector2(x, y), cam);
     ray.far = 12;
     const hit = ray.intersectObjects(
-      [pane, ghost.body, ...world.interact, ...occluders],
+      [
+        pane,
+        ghost.body,
+        ...world.interact,
+        ...occluders,
+        ...(director.pier.visible ? [director.pier] : []),
+      ],
       true,
     )[0];
     if (hit && (hit.object === pane || hit.object.parent === pane)) {
-      p.mirror();
+      activate(p.mirror, x, y);
       return;
     }
     if (hit) {
@@ -250,12 +299,16 @@ function mountWorld(
         parent = parent.parent;
       }
       if (typeof hit.object.userData.room === "number") {
-        p.inspect(hit.object.userData.room, hit.object.userData.node);
+        activate(
+          () => p.inspect(hit.object.userData.room, hit.object.userData.node),
+          x,
+          y,
+        );
         return;
       }
     }
     const id = roomAt(cam.position.x, cam.position.z);
-    if (id > 0) p.inspect(id);
+    if (id > 0) activate(() => p.inspect(id), x, y);
   }
   const up = (e: KeyboardEvent) => keys.delete(e.code);
   const clear = () => {
@@ -311,6 +364,10 @@ function mountWorld(
       q = presets[i.quality],
       dt = Math.min(0.075, raw);
     if (lastQuality !== i.quality) {
+      bad = elapsed = frames = 0;
+      mirrorDue = true;
+      world.air.samples.value =
+        i.quality === "LOW" ? 2 : i.quality === "MEDIUM" ? 4 : 6;
       target.setSize(q.mirror, Math.round(q.mirror * 1.4));
       particles.setDrawRange(0, q.dust);
       ghost.streamers.visible = i.quality !== "LOW";
@@ -322,21 +379,39 @@ function mountWorld(
     publish += dt;
     elapsed += raw;
     frames++;
-    if (elapsed > 2) {
+    if (elapsed > 1.5) {
       fps = Math.round(frames / elapsed);
-      bad = fps < 23 ? bad + 1 : 0;
-      if (bad >= 3) {
+      bad = fps < (i.quality === "LOW" ? 17 : 26) ? bad + 1 : 0;
+      if (bad >= 2) {
         p.degrade();
         bad = 0;
       }
       elapsed = 0;
       frames = 0;
     }
+    if (i.trip !== trip || reset !== i.reset || !i.handEnabled) {
+      pending = undefined;
+      handAge = 1;
+    }
+    if (touch !== i.touch) {
+      touch = i.touch;
+      const id = roomAt(cam.position.x, cam.position.z);
+      if (id > 0) activate(() => p.inspect(id));
+    }
+    handAge = Math.min(1, handAge + Math.min(0.14, raw) / 0.73);
+    ghost.touch(handAge);
+    if (pending && handAge === 1) {
+      const action = pending;
+      pending = undefined;
+      action();
+    }
     if (reset !== i.reset) {
       reset = i.reset;
+      introTime = 0;
       echoes.length = 0;
       start();
       ghost.reset();
+      director.reset(i);
       waypoints.length = 0;
     }
     if (i.trip !== trip) {
@@ -346,11 +421,17 @@ function mountWorld(
       if (i.mode === "tour") {
         const r = rooms[i.destination],
           here = rooms[Math.max(0, roomAt(cam.position.x, cam.position.z))];
-        if (Math.abs(cam.position.x) > 4) {
+        if (Math.abs(cam.position.x) > 4.25) {
           waypoints.push(
             new T.Vector3(cam.position.x, 1.8, here.z),
             new T.Vector3(0, 1.8, here.z),
           );
+        } else if (director.pier.visible && cam.position.x > 2) {
+          // Approach the centre aisle around the side of the active pier.
+          const z = cam.position.z;
+          if (z > 3.4 && z < 5.3 && cam.position.x > 3.78)
+            waypoints.push(new T.Vector3(cam.position.x, 1.8, 5.5));
+          waypoints.push(new T.Vector3(0, 1.8, waypoints[0]?.z ?? z));
         }
         waypoints.push(
           new T.Vector3(0, 1.8, r.z),
@@ -416,23 +497,50 @@ function mountWorld(
         const nz =
           cam.position.z -
           (Math.cos(yaw) * forward + Math.sin(yaw) * side) * speed;
-        if (passable(nx, cam.position.z, shift > 0.91)) cam.position.x = nx;
-        if (passable(cam.position.x, nz, shift > 0.91)) cam.position.z = nz;
+        if (
+          !director.blocks(nx, cam.position.z) &&
+          passable(nx, cam.position.z, shift > 0.91)
+        )
+          cam.position.x = nx;
+        if (
+          !director.blocks(cam.position.x, nz) &&
+          passable(cam.position.x, nz, shift > 0.91)
+        )
+          cam.position.z = nz;
       } else keys.clear();
     } else keys.clear();
     cam.rotation.set(pitch, yaw, 0, "YXZ");
     cam.updateMatrixWorld();
     const room = Math.max(0, roomAt(cam.position.x, cam.position.z));
     const atMirror = cam.position.distanceTo(pane.position) < 6;
-    shift = T.MathUtils.damp(shift, i.spectral ? 1 : 0, 2, dt);
+    shift = T.MathUtils.damp(
+      shift,
+      i.spectral || cam.position.z < -26.8 ? 1 : 0,
+      2,
+      dt,
+    );
     if (!i.spectral && cam.position.z < -27.5 && i.mode === "walk")
       cam.position.z = -27;
     world.phase.value = shift;
     world.clock.value = time;
-    world.lights.forEach((l) => {
-      l.visible =
-        l.position.distanceToSquared(cam.position) <
-        (i.quality === "LOW" ? 155 : i.quality === "MEDIUM" ? 265 : 480);
+    world.lights.sort(
+      (a, b) =>
+        a.position.distanceToSquared(cam.position) -
+        b.position.distanceToSquared(cam.position),
+    );
+    localLights.forEach((light, n) => {
+      const source = world.lights[n];
+      light.position.copy(source.position);
+      light.color.copy(source.color);
+      light.distance = source.distance;
+      light.intensity =
+        source.intensity *
+        (1 -
+          T.MathUtils.smoothstep(
+            light.position.distanceTo(cam.position),
+            9,
+            17,
+          ));
     });
     world.wall.position.y = 5.8 * shift;
     world.shift.visible = shift > 0.015;
@@ -442,12 +550,33 @@ function mountWorld(
       o.rotation.z = 0.2 * Math.sin(n + time * 0.2) * shift;
     });
     world.shaftMat.uniforms.t.value = time;
-    sky.intensity = 0.96 + shift * 0.55;
-    (scene.fog as T.FogExp2).density = 0.037 + shift * 0.012;
+    if (i.intro) introTime += Math.min(0.4, raw);
+    const intro = i.intro ? Math.min(1, introTime / 5.2) : 1;
+    if (i.intro && intro === 1) p.finishIntro();
+    if (i.mode === "arrival") {
+      const narrow = cam.aspect < 0.95;
+      yaw = narrow ? -0.39 : -0.18;
+      pitch = narrow ? -0.245 : 0.035;
+      cam.position.z = (narrow ? 14.2 : 12.5) + 1.3 * (1 - intro);
+    }
+    entranceLight.intensity = 2 + 13 * T.MathUtils.smoothstep(intro, 0.24, 0.9);
+    corridorLight.intensity = 80 + 75 * Math.sin(intro * Math.PI);
+    sky.intensity = 0.36 + intro * 0.35 + shift * 0.26;
+    (scene.fog as T.FogExp2).density = 0.043 + shift * 0.009;
     world.interactives.forEach((o, n) => {
       o.rotation.y = time * (0.16 + n * 0.035);
       o.position.y = (n ? 1.8 : 2.1) + 0.13 * Math.sin(time + n);
     });
+    const event = director.tick(dt, cam, room, i, ghostState, shift);
+    shadow.update(
+      event.shadowTime,
+      shift,
+      director.band(shadow.memory.position),
+      i.intensity,
+    );
+    (pane.material as T.ShaderMaterial).uniforms.color.value
+      .set(0xd99ca7)
+      .lerp(rose, director.band(pane.position));
     const state = ghost.tick(
       dt,
       cam,
@@ -457,6 +586,19 @@ function mountWorld(
       i.guide !== guide,
       occluders,
       atMirror || room > 0,
+      intro,
+      director.band(ghost.body.position),
+      i.intensity,
+    );
+    ghostState = state;
+    world.chambersArt.tick(time, cam.position, director.band);
+    world.haze.tick(
+      time,
+      ghost.body.position,
+      shift,
+      director.band,
+      intro,
+      i.quality === "LOW",
     );
     guide = i.guide;
     motes.position.y = 0.15 * Math.sin(time * 0.21);
@@ -481,8 +623,25 @@ function mountWorld(
       mirrorElapsed = 0;
       mirrorDue = true;
     }
-    if (publish > 0.18) {
+    if (publish > 0.32) {
       publish = 0;
+      i.audio?.update(cam.position.x, cam.position.z, yaw, time);
+      canvas.dataset.dpr = gl.getPixelRatio().toFixed(2);
+      canvas.dataset.hand = String(ghost.hand.visible);
+      canvas.dataset.shadow = String(event.shadowTime < 6);
+      canvas.dataset.pulse = world.air.radius.value.toFixed(1);
+      canvas.dataset.blindSpot = String(event.changes);
+      canvas.dataset.pier = String(director.pier.visible);
+      canvas.dataset.phase = shift.toFixed(2);
+      canvas.dataset.fps = String(fps);
+      canvas.dataset.position = cam.position
+        .toArray()
+        .map((v) => v.toFixed(2))
+        .join(",");
+      canvas.dataset.ghost = ghost.body.position
+        .toArray()
+        .map((v) => v.toFixed(2))
+        .join(",");
       canvas.dataset.renderTriangles = String(gl.info.render.triangles);
       p.report({
         room,
@@ -497,6 +656,10 @@ function mountWorld(
   return () => {
     run.current = null;
     ghost.dispose();
+    world.haze.dispose();
+    world.chambersArt.dispose();
+    cam.remove(ghost.hand);
+    scene.remove(cam);
     window.removeEventListener("keydown", key);
     window.removeEventListener("keyup", up);
     window.removeEventListener("blur", clear);
@@ -508,6 +671,8 @@ function mountWorld(
     scene.remove(group);
     const resources = new Set<{ dispose: () => void }>();
     group.traverse((o) => {
+      if (o instanceof T.InstancedMesh) o.dispose();
+      if (o instanceof T.Sprite) resources.add(o.material);
       if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line) {
         resources.add(o.geometry);
         for (const m of [].concat(o.material)) {
@@ -524,7 +689,12 @@ function mountWorld(
   };
 }
 export default function Engine(props: Props) {
+  const [limited, setLimited] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const { audio, paused } = props.input;
+  useEffect(() => {
+    if (hidden || paused) audio?.mute();
+  }, [audio, hidden, paused]);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", update);
@@ -536,13 +706,23 @@ export default function Engine(props: Props) {
       frameloop={hidden || props.input.paused ? "never" : "always"}
       dpr={Math.min(
         typeof window === "undefined" ? 1 : window.devicePixelRatio,
-        presets[props.input.quality].dpr,
+        limited && props.input.quality === "LOW"
+          ? 0.57
+          : presets[props.input.quality].dpr,
       )}
       camera={{ fov: 65, near: 0.06, far: 95 }}
+      gl={{ antialias: false, powerPreference: "default" }}
       gl={{ antialias: false, powerPreference: "low-power" }}
     >
       <Suspense fallback={null}>
-        <Simulation {...props} />
+        <Simulation
+          {...props}
+          degrade={
+            props.input.quality === "LOW"
+              ? () => setLimited(true)
+              : props.degrade
+          }
+        />
       </Suspense>
     </Canvas>
   );
