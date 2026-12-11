@@ -3,12 +3,13 @@ import { witness } from "./witness";
 import { spectralFigure } from "./sculpture";
 import { rooms } from "./plan";
 export function createObserver() {
-  const figure = spectralFigure();
-  const { body, head, material, eyes } = figure;
-  const fallback = new T.Group();
-  fallback.add(...body.children.slice());
-  body.add(fallback);
-  const spirit = witness(body, fallback);
+  const body = new T.Group();
+  let fallback: ReturnType<typeof spectralFigure> | undefined;
+  let headYaw = 0;
+  const spirit = witness(body, () => {
+    fallback = spectralFigure();
+    body.add(fallback.body);
+  });
   const entrance = new T.Vector3(1.38, 0.1, 8.55);
   body.position.copy(entrance);
   let state = "DORMANT",
@@ -35,6 +36,7 @@ export function createObserver() {
     intro: number,
     pulse: number,
     intensity: number,
+    bufferHeight: number,
   ) {
     age += dt;
     phase += dt;
@@ -131,23 +133,37 @@ export function createObserver() {
           ? yaw
           : body.rotation.y;
     body.rotation.y += Math.sin(heading - body.rotation.y) * dt * 0.8;
-    head.rotation.y = T.MathUtils.damp(
-      head.rotation.y,
+    headYaw = T.MathUtils.damp(
+      headYaw,
       T.MathUtils.clamp(Math.sin(yaw - body.rotation.y), -0.55, 0.55),
       2.2,
       dt,
     );
-    head.rotation.x = 0.105 + Math.sin(phase * 0.63) * 0.035;
-    head.rotation.z = -0.096 + Math.sin(phase * 0.42) * 0.025;
-    material.uniforms.time.value = phase;
-    material.uniforms.opacity.value = fade * (0.84 + 0.16 * shift);
-    material.uniforms.intensity.value = 1.25 + 0.47 * shift;
-    figure.faceMaterial.opacity = fade * 0.84;
-    eyes.opacity = fade * 0.5;
+    if (fallback) {
+      const { head, material, eyes, faceMaterial } = fallback;
+      head.rotation.set(
+        0.105 + Math.sin(phase * 0.63) * 0.035,
+        headYaw,
+        -0.096 + Math.sin(phase * 0.42) * 0.025,
+      );
+      material.uniforms.time.value = phase;
+      material.uniforms.opacity.value = fade * (0.84 + 0.16 * shift);
+      material.uniforms.intensity.value = 1.25 + 0.47 * shift;
+      faceMaterial.opacity = fade * 0.84;
+      eyes.opacity = fade * 0.5;
+    }
+    // Project the 44 cm head into the actual drawing buffer, including adaptive DPR.
+    direction.copy(body.position);
+    direction.y += 2;
+    const eyeDepth = -direction.applyMatrix4(cam.matrixWorldInverse).z;
+    const facePixels =
+      (0.22 * bufferHeight * cam.projectionMatrix.elements[5]) /
+      Math.max(0.1, eyeDepth);
     spirit.animate(
       phase,
-      head.rotation.y * 0.78,
+      headYaw * 0.78,
       distance,
+      facePixels,
       fade,
       Math.max(
         shift,
@@ -164,7 +180,7 @@ export function createObserver() {
     age = phase = dwell = lastRoom = 0;
     fade = 1;
     body.position.copy(entrance);
-    head.rotation.set(0, 0, 0);
+    headYaw = 0;
   }
-  return { ...figure, tick, reset, ...spirit };
+  return { body, tick, reset, ...spirit };
 }

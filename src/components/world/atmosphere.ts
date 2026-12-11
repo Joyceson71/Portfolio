@@ -9,7 +9,7 @@ export function stoneAir(
 ) {
   const origin = { value: new T.Vector3() },
     radius = { value: -50 };
-  const samples = { value: 4 };
+  const samples = { value: 2 };
   for (const mat of materials) {
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
@@ -40,11 +40,6 @@ export function stoneAir(
         uniform float worldPhase,stationTime,radius;
         uniform vec3 origin;
         uniform int samples;
-        float vapour(vec3 p) {
-          float w=sin(p.z*1.53+p.x*.74+stationTime*.34);
-          float drift=sin(p.x*1.73+sin(p.z*.77+stationTime*.27)+w*.85);
-          return exp(-max(0.,p.y)*2.7)*(.62+.21*w+.17*drift);
-        }
       ` +
         shader.fragmentShader
           .replace(
@@ -55,27 +50,41 @@ export function stoneAir(
         float patina=sin(w.z*2.3+sin(w.x*3.1))+sin(w.x*8.+w.y*.82+sin(w.z*3.));
         float shadow=.63+.37*smoothstep(-.4,.8,sin(w.z*.78+w.y*.32+stationTime*.19));
         diffuseColor.rgb*=mix(vec3(.41,.34,.38),vec3(1.),smoothstep(-1.9,.6,patina))*shadow;
-        float veil=sin(w.x*8.+w.y*4.+sin(w.z*6.)+stationTime*.24);
-        if(veil>1.-worldPhase*(1.-worldPhase)*.54 && sin(w.z*10.+w.y*7.)>.2) discard;
+        if(worldPhase>.001 && worldPhase<.999) {
+          float veil=sin(w.x*8.+w.y*4.+sin(w.z*6.)+stationTime*.24);
+          if(veil>1.-worldPhase*(1.-worldPhase)*.54 && sin(w.z*10.+w.y*7.)>.2) discard;
+        }
       `,
           )
           .replace(
             "#include <opaque_fragment>",
             `
         vec3 path=w-cameraPosition;
-        float depth=length(path);
-        float mist=0.;
-        for(int i=0;i<6;i++){
-          if(i>=samples) break;
-          mist+=vapour(cameraPosition+path*(1.-pow((float(i)+.45)/float(samples),2.)));
+        // Above the mist the extinction is negligible. Integrate the vertical
+        // exponential once, then sample lateral drift near the dense end.
+        if(min(w.y,cameraPosition.y)<2.45) {
+          float h0=max(cameraPosition.y,0.)*2.7;
+          float h1=max(w.y,0.)*2.7;
+          float density=abs(h1-h0)<.015 ? exp(-h1) : (exp(-h0)-exp(-h1))/(h1-h0);
+          float mist=0.;
+          int taps=samples;
+          for(int i=0;i<3;i++){
+            if(i>=taps) break;
+            float f=(float(i)+.5)/float(taps);
+            vec2 p=w.xz-path.xz*f*f;
+            float billow=sin(p.y*1.53+p.x*.74+stationTime*.34);
+            float drift=sin(p.x*1.73+sin(p.y*.77+stationTime*.27)+billow*.85);
+            mist+=.62+.21*billow+.17*drift;
+          }
+          float haze=1.-exp(-mist*density*min(length(path),32.)*.19/float(taps));
+          outgoingLight=mix(outgoingLight,vec3(.19,.013,.028),haze);
         }
-        mist=1.-exp(-mist*min(depth,32.)*.108/float(samples));
-        outgoingLight=mix(outgoingLight,vec3(.19,.013,.028),mist);
-        float wave=abs(distance(w,origin)-radius);
-        float crest=1.-smoothstep(0.,1.75,wave);
-        float seams=smoothstep(.86,.99,sin(w.z*8.+w.y*9.+patina))*smoothstep(.24,.86,sin(w.z*1.4+w.x*.9+w.y*.8));
-        outgoingLight+=crest*(.13+.39*seams)*vec3(.95,.029,.069);
-        outgoingLight+=worldPhase*vec3(.13,.004,.018)*seams*.54;
+        if(radius>=0. || worldPhase>.001) {
+          float crest=1.-smoothstep(0.,1.75,abs(distance(w,origin)-radius));
+          float seams=smoothstep(.86,.99,sin(w.z*8.+w.y*9.+patina))*smoothstep(.24,.86,sin(w.z*1.4+w.x*.9+w.y*.8));
+          outgoingLight+=crest*(.13+.39*seams)*vec3(.95,.029,.069);
+          outgoingLight+=worldPhase*vec3(.13,.004,.018)*seams*.54;
+        }
         #include <opaque_fragment>`,
           );
     };
@@ -146,8 +155,8 @@ export function atmosphere(root: T.Group) {
   const wisps: T.Sprite[] = [];
   const smoke = new T.SpriteMaterial({
     map: halo,
-    color: 0xc5a1b1,
-    opacity: 0.075,
+    color: 0xff6b7a,
+    opacity: 0.1,
     transparent: true,
     depthWrite: false,
   });
@@ -189,7 +198,7 @@ export function atmosphere(root: T.Group) {
       chunks.setMatrixAt(i, temp.matrix);
     }
     chunks.instanceMatrix.needsUpdate = true;
-    smoke.opacity = 0.07 * intro;
+    smoke.opacity = 0.1 * intro;
     wisps.forEach((w, i) => {
       const f = (i / 13 + t * 0.12) % 1;
       w.position.copy(ghost);

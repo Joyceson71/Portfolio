@@ -294,16 +294,25 @@ face.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
 face.computeVertexNormals();
 mesh(head, face, skin, "Portrait");
 await MeshoptSimplifier.ready;
-const [indices] = MeshoptSimplifier.simplify(
-  new Uint32Array(face.index.array),
-  pos.array,
-  3,
-  3900,
-  0.06,
-);
-const distant = face.clone();
-distant.setIndex(Array.from(indices));
-mesh(head, distant, skin, "Distant");
+// One set of scanned vertices, three index buffers. Preserve the close-up
+// portrait but avoid submitting thousands of subpixel triangles from afar.
+for (const [name, count] of [
+  ["Midrange", 4800],
+  ["Distant", 1300],
+]) {
+  const [indices] = MeshoptSimplifier.simplify(
+    new Uint32Array(face.index.array),
+    pos.array,
+    3,
+    count * 3,
+    0.06,
+  );
+  const lod = new T.BufferGeometry();
+  for (const [key, attribute] of Object.entries(face.attributes))
+    lod.setAttribute(key, attribute);
+  lod.setIndex(Array.from(indices));
+  mesh(head, lod, skin, name);
+}
 globalThis.FileReader = class {
   async readAsArrayBuffer(blob) {
     this.result = await blob.arrayBuffer();
@@ -315,9 +324,4 @@ await writeFile(
   new URL("../public/models/witness.glb", import.meta.url),
   Buffer.from(glb),
 );
-console.log(
-  glb.byteLength,
-  "bytes,",
-  indices.length / 3,
-  "distant face triangles",
-);
+console.log(glb.byteLength, "bytes");

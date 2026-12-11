@@ -88,6 +88,10 @@ export function createDirector(world: Station, occluders: T.Object3D[]) {
     root.add(frame);
     arches.push(frame);
   }
+  // Occluders and probe points are static. Turning changes the frustum,
+  // but only a change of viewpoint can invalidate these line-of-sight rays.
+  const lastProbe = new T.Vector3(Infinity, Infinity, Infinity);
+  let unobstructed = false;
   function visible(camera: T.Camera) {
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(
@@ -97,12 +101,15 @@ export function createDirector(world: Station, occluders: T.Object3D[]) {
     );
     if (!frustum.intersectsBox(area)) return false;
     // A clear corner is enough to suppress the event, even at the edge of the screen.
-    return probes.some((p) => {
+    if (lastProbe.equals(camera.position)) return unobstructed;
+    lastProbe.copy(camera.position);
+    unobstructed = probes.some((p) => {
       dir.subVectors(p, camera.position);
       ray.far = dir.length() - 0.1;
       ray.set(camera.position, dir.normalize());
       return ray.intersectObjects(occluders, false).length === 0;
     });
+    return unobstructed;
   }
   function reset(i: Input) {
     pier.visible = seen = false;

@@ -71,8 +71,8 @@ export function spectralFigure() {
     float coverage=smoothstep(boundary,boundary+.14,field);
     float fracture=coverage*(1.-smoothstep(boundary+.14,boundary+.27,field));
     float distanceFade=exp(-.00145*dot(vV,vV));
-    vec3 color=mix(vec3(.44,.32,.36),vec3(1.,.89,.92),light)*light*intensity*wool;
-    color+=vec3(.31,.074,.11)*fracture*rim;
+    vec3 color=mix(vec3(.09,0.,.006),vec3(.66,.009,.05),light)*light*intensity*wool;
+    color+=vec3(1.,.147,.195)*(.18+fracture)*rim;
     gl_FragColor=vec4(color,opacity*coverage*distanceFade*edge*(.72+.23*pleat)*(.88+.12*rim));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -203,7 +203,7 @@ export function spectralFigure() {
   }
   faceGeometry.computeVertexNormals();
   const faceMaterial = new T.MeshStandardMaterial({
-    color: 0xbba7ad,
+    color: 0xffb4c0,
     roughness: 0.92,
     transparent: true,
     opacity: 0.72,

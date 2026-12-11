@@ -17,10 +17,16 @@ export const intensities = [
 ] as const;
 export type Quality = "ULTRA" | "HIGH" | "MEDIUM" | "LOW";
 export const presets = {
-  ULTRA: { dpr: 1.7, mirror: 512, dust: 340, interval: 0.1 },
-  HIGH: { dpr: 1.35, mirror: 384, dust: 230, interval: 0.16 },
-  MEDIUM: { dpr: 1, mirror: 256, dust: 120, interval: 0.25 },
-  LOW: { dpr: 0.75, mirror: 128, dust: 48, interval: 0.45 },
+  ULTRA: { dpr: 1.7, pixels: 4_000_000, mirror: 512, dust: 340, interval: 0.1 },
+  HIGH: {
+    dpr: 1.35,
+    pixels: 2_100_000,
+    mirror: 384,
+    dust: 230,
+    interval: 0.16,
+  },
+  MEDIUM: { dpr: 1, pixels: 1_140_000, mirror: 256, dust: 120, interval: 0.25 },
+  LOW: { dpr: 0.95, pixels: 540_000, mirror: 128, dust: 48, interval: 0.45 },
 };
 export function passable(x: number, z: number, shifted: boolean) {
   if (x < -3.18 && [11, -5, -17].some((b) => Math.abs(z - b) < 1.64))

@@ -1,20 +1,26 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-export function witness(body: T.Group, fallback: T.Group) {
+export function witness(body: T.Group, onFailure: () => void) {
   let disposed = false;
   let rig: T.Group | undefined;
   const nodes = new Map<string, T.Object3D>();
   const clock = { value: 0 },
     presence = { value: 0 },
     manifest = { value: 0 };
-  fallback.visible = false;
   const hand = new T.Group();
   const wrist = new T.LatheGeometry(
-    [[.036,.012],[.042,.044],[.046,.084],[.058,.18],[.069,.29],[.063,.44]]
-      .map(([r,y])=>new T.Vector2(r,y)), 16,
+    [
+      [0.036, 0.012],
+      [0.042, 0.044],
+      [0.046, 0.084],
+      [0.058, 0.18],
+      [0.069, 0.29],
+      [0.063, 0.44],
+    ].map(([r, y]) => new T.Vector2(r, y)),
+    16,
   );
-  wrist.scale(1,.99,.75);
+  wrist.scale(1, 0.99, 0.75);
   const reach = new T.MeshStandardMaterial({
     color: 0xffe7ea,
     emissive: 0xff6b7a,
@@ -26,14 +32,19 @@ export function witness(body: T.Group, fallback: T.Group) {
   });
   hand.visible = false;
   const forearm = reach.clone();
-  forearm.onBeforeCompile = shader => {
-    shader.vertexShader = "varying float cuff;\n" + shader.vertexShader.replace(
-      "#include <begin_vertex>", "#include <begin_vertex>\ncuff=position.y;"
-    );
-    shader.fragmentShader = "varying float cuff;\n" + shader.fragmentShader.replace(
-      "#include <alphahash_fragment>",
-      "diffuseColor.a*=1.-smoothstep(.055,.32,cuff);\n#include <alphahash_fragment>"
-    );
+  forearm.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying float cuff;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncuff=position.y;",
+      );
+    shader.fragmentShader =
+      "varying float cuff;\n" +
+      shader.fragmentShader.replace(
+        "#include <alphahash_fragment>",
+        "diffuseColor.a*=1.-smoothstep(.055,.32,cuff);\n#include <alphahash_fragment>",
+      );
   };
   new GLTFLoader().load(
     "/models/witness.glb",
@@ -53,7 +64,13 @@ export function witness(body: T.Group, fallback: T.Group) {
         materials.add(mat);
         mat.alphaHash = true;
         const kind =
-          mat.name === "Porcelain" ? 2 : mat.name === "Fingers" ? 1 : 0;
+          mat.name === "Porcelain"
+            ? 2
+            : mat.name === "Fingers"
+              ? 1
+              : mat.name === "Hair"
+                ? 3
+                : 0;
         mat.customProgramCacheKey = () => "witness-" + kind;
         mat.onBeforeCompile = (shader) => {
           Object.assign(shader.uniforms, {
@@ -93,10 +110,23 @@ export function witness(body: T.Group, fallback: T.Group) {
                 "#include <opaque_fragment>",
                 `
           float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.5);
-          float ash=dot(outgoingLight,vec3(.3,.55,.15));
-          outgoingLight=mix(vec3(ash),outgoingLight,.16+.6*manifest);
-          outgoingLight+=vec3(1.,.8,.84)*edge*(.08+.18*eddy)+vec3(.36,.004,.026)*manifest*eddy;
-          ${kind === 2 ? "outgoingLight+=diffuseColor.rgb*.23;" : ""}
+          float light=dot(outgoingLight,vec3(.42,.44,.14));
+          vec3 rose=vec3(1.,.147,.195);
+          vec3 pearl=vec3(1.,.799,.823);
+          ${
+            kind === 2
+              ? `
+          // Keep the scanned sockets dark while the high planes catch rose light.
+          outgoingLight=(light+diffuseColor.r*.19)*mix(vec3(1.,.48,.55),pearl,smoothstep(.16,.7,light));
+          outgoingLight+=rose*edge*.24+vec3(.23,.005,.018)*manifest*eddy;`
+              : `
+          vec3 cherry=mix(vec3(.89,.019,.072),vec3(2.1,.092,.24),eddy);
+          outgoingLight=light*cherry + rose*edge*(.065+.19*eddy);
+          outgoingLight+=vec3(.30,.002,.024)*manifest*eddy;
+          outgoingLight+=pearl*edge*edge*(.033+.105*manifest);
+          ${kind === 3 ? "outgoingLight*=.46;" : ""}
+          ${kind === 1 ? "outgoingLight+=pearl*(.055+.13*edge);" : ""}`
+          }
           #include <opaque_fragment>`,
               );
         };
@@ -110,12 +140,12 @@ export function witness(body: T.Group, fallback: T.Group) {
       });
       palm.position.set(0, 0, 0);
       palm.rotation.x = 2.74;
-      palm.add(new T.Mesh(wrist,forearm));
+      palm.add(new T.Mesh(wrist, forearm));
       hand.add(palm);
     },
     undefined,
     () => {
-      fallback.visible = true;
+      if (!disposed) onFailure();
     },
   );
 
@@ -123,6 +153,7 @@ export function witness(body: T.Group, fallback: T.Group) {
     t: number,
     yaw: number,
     distance: number,
+    facePixels: number,
     alpha: number,
     power: number,
   ) {
@@ -131,8 +162,11 @@ export function witness(body: T.Group, fallback: T.Group) {
     manifest.value = power;
     if (!rig) return;
     rig.visible = alpha > 0.015 && distance < 38;
-    nodes.get("Portrait")!.visible = distance < 8;
-    nodes.get("Distant")!.visible = distance >= 8;
+    const middle = nodes.get("Midrange");
+    const portrait = facePixels >= 92 || (!middle && facePixels >= 34);
+    nodes.get("Portrait")!.visible = portrait;
+    if (middle) middle.visible = !portrait && facePixels >= 34;
+    nodes.get("Distant")!.visible = facePixels < 34;
     nodes
       .get("Head")!
       .rotation.set(0.14 + 0.036 * Math.sin(t * 0.48), yaw, -0.155, "YXZ");

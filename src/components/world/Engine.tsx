@@ -45,12 +45,12 @@ type Props = {
   report: (o: Output) => void;
   inspect: (id: number, node?: number) => void;
   mirror: () => void;
-  degrade: () => void;
   fail: () => void;
 };
+type SimulationProps = Props & { adjustResolution: (factor: number) => void };
 type Echo = { x: number; z: number; t: number };
 
-function Simulation(props: Props) {
+function Simulation(props: SimulationProps) {
   const { scene, camera, gl } = useThree();
   const latest = useRef(props);
   useEffect(() => {
@@ -68,7 +68,7 @@ function mountWorld(
   scene: T.Scene,
   camera: T.Camera,
   gl: T.WebGLRenderer,
-  latest: React.RefObject<Props>,
+  latest: React.RefObject<SimulationProps>,
   run: React.RefObject<((dt: number) => void) | null>,
 ) {
   const cam = camera as T.PerspectiveCamera,
@@ -209,7 +209,8 @@ function mountWorld(
     mirrorElapsed = 0,
     elapsed = 0,
     frames = 0,
-    bad = 0,
+    slow = 0,
+    fast = 0,
     fps = 0,
     trip = -1,
     skip = 0,
@@ -364,27 +365,31 @@ function mountWorld(
       q = presets[i.quality],
       dt = Math.min(0.075, raw);
     if (lastQuality !== i.quality) {
-      bad = elapsed = frames = 0;
+      fast = slow = elapsed = frames = 0;
       mirrorDue = true;
       world.air.samples.value =
-        i.quality === "LOW" ? 2 : i.quality === "MEDIUM" ? 4 : 6;
+        i.quality === "LOW" ? 1 : i.quality === "MEDIUM" ? 2 : 3;
       target.setSize(q.mirror, Math.round(q.mirror * 1.4));
       particles.setDrawRange(0, q.dust);
-      ghost.streamers.visible = i.quality !== "LOW";
-      world.shaftMat.visible = i.quality !== "LOW";
       lastQuality = i.quality;
     }
     time += dt;
     mirrorElapsed += dt;
     publish += dt;
-    elapsed += raw;
-    frames++;
-    if (elapsed > 1.5) {
+    // Do not count a paused tab, modal or initial shader compilation as sustained load.
+    if (raw < 0.5) {
+      elapsed += raw;
+      frames++;
+    }
+    if (elapsed >= 1.2) {
       fps = Math.round(frames / elapsed);
-      bad = fps < (i.quality === "LOW" ? 17 : 26) ? bad + 1 : 0;
-      if (bad >= 2) {
-        p.degrade();
-        bad = 0;
+      slow = fps < 50 ? slow + 1 : 0;
+      fast = fps >= 58 ? fast + 1 : 0;
+      // Keep the selected geometry, effects and UI intact. Recover more slowly
+      // than we downscale so a change of scenery doesn't cause rapid resizing.
+      if (slow >= 2 || fast >= 5) {
+        p.adjustResolution(slow ? (fps < 32 ? 0.79 : 0.9) : 1.06);
+        slow = fast = 0;
       }
       elapsed = 0;
       frames = 0;
@@ -544,11 +549,12 @@ function mountWorld(
     });
     world.wall.position.y = 5.8 * shift;
     world.shift.visible = shift > 0.015;
-    world.shift.children.forEach((o, n) => {
-      o.position.y =
-        -1 + shift * (2 + (n % 4) * 0.62 + 0.19 * Math.sin(time * 0.65 + n));
-      o.rotation.z = 0.2 * Math.sin(n + time * 0.2) * shift;
-    });
+    if (world.shift.visible || atMirror)
+      world.shift.children.forEach((o, n) => {
+        o.position.y =
+          -1 + shift * (2 + (n % 4) * 0.62 + 0.19 * Math.sin(time * 0.65 + n));
+        o.rotation.z = 0.2 * Math.sin(n + time * 0.2) * shift;
+      });
     world.shaftMat.uniforms.t.value = time;
     if (i.intro) introTime += Math.min(0.4, raw);
     const intro = i.intro ? Math.min(1, introTime / 5.2) : 1;
@@ -589,6 +595,7 @@ function mountWorld(
       intro,
       director.band(ghost.body.position),
       i.intensity,
+      canvas.height,
     );
     ghostState = state;
     world.chambersArt.tick(time, cam.position, director.band);
@@ -611,12 +618,13 @@ function mountWorld(
       if (echoes.length > 72) echoes.shift();
     }
     trails.forEach((m, n) => {
+      if (!i.echoes || shift <= 0.45) {
+        m.visible = false;
+        return;
+      }
       const s = echoes.find((v) => v.t >= time - 3 - n * 3);
       m.visible =
-        !!s &&
-        i.echoes &&
-        shift > 0.45 &&
-        Math.hypot(cam.position.x - s.x, cam.position.z - s.z) > 1.1;
+        !!s && Math.hypot(cam.position.x - s.x, cam.position.z - s.z) > 1.1;
       if (s) m.position.set(s.x, 1, s.z);
     });
     if (mirrorElapsed >= q.interval && atMirror) {
@@ -689,7 +697,17 @@ function mountWorld(
   };
 }
 export default function Engine(props: Props) {
-  const [limited, setLimited] = useState(false);
+  // Start phones near 0.75 DPR. Only increase after sustained headroom.
+  const [scale, setScale] = useState(props.input.quality === "LOW" ? 0.79 : 1);
+  const [area, setArea] = useState(
+    () => window.innerWidth * window.innerHeight,
+  );
+  const preset = presets[props.input.quality];
+  const baseDpr = Math.min(
+    window.devicePixelRatio,
+    preset.dpr,
+    Math.sqrt(preset.pixels / Math.max(1, area)),
+  );
   const [hidden, setHidden] = useState(false);
   const { audio, paused } = props.input;
   useEffect(() => {
@@ -697,29 +715,27 @@ export default function Engine(props: Props) {
   }, [audio, hidden, paused]);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
+    const resize = () => setArea(window.innerWidth * window.innerHeight);
+    window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", update);
     update();
-    return () => document.removeEventListener("visibilitychange", update);
+    return () => {
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
   return (
     <Canvas
       frameloop={hidden || props.input.paused ? "never" : "always"}
-      dpr={Math.min(
-        typeof window === "undefined" ? 1 : window.devicePixelRatio,
-        limited && props.input.quality === "LOW"
-          ? 0.57
-          : presets[props.input.quality].dpr,
-      )}
+      dpr={baseDpr * scale}
       camera={{ fov: 65, near: 0.06, far: 95 }}
       gl={{ antialias: false, powerPreference: "default" }}
     >
       <Suspense fallback={null}>
         <Simulation
           {...props}
-          degrade={
-            props.input.quality === "LOW"
-              ? () => setLimited(true)
-              : props.degrade
+          adjustResolution={(factor) =>
+            setScale((value) => T.MathUtils.clamp(value * factor, 0.65, 1))
           }
         />
       </Suspense>

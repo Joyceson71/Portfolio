@@ -1,6 +1,6 @@
 # The Witness
 
-The Crimson Void uses `witness.glb`, a new skeletal figure with a pleated train, articulated hands and two face resolutions. Rebuild with `node scripts/build-apparition.mjs`. Its face adapts the **Infinite, 3D Head Scan** by **Lee Perry-Smith / Infinite-Realities**, from [Triplegangers](https://www.triplegangers.com/) via the [Three.js example distribution](https://github.com/mrdoob/three.js/tree/r175/examples/models/gltf/LeePerrySmith), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes include rescaling, socket and cheek sculpting, vertex pigmentation and mesh simplification.
+The Crimson Void uses `witness.glb`, a skeletal figure with a pleated train, articulated hands and three face resolutions sharing one vertex buffer. Rebuild with `node scripts/build-apparition.mjs`. Its face adapts the **Infinite, 3D Head Scan** by **Lee Perry-Smith / Infinite-Realities**, from [Triplegangers](https://www.triplegangers.com/) via the [Three.js example distribution](https://github.com/mrdoob/three.js/tree/r175/examples/models/gltf/LeePerrySmith), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes include rescaling, socket and cheek sculpting, vertex pigmentation and mesh simplification.
 
 # Legacy Valak model credits
 

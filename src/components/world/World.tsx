@@ -161,13 +161,6 @@ export default function World() {
     setFailed(true);
     window.location.replace("/portfolio");
   }, []);
-  const degrade = useCallback(
-    () =>
-      setQuality((q) =>
-        q === "ULTRA" ? "HIGH" : q === "HIGH" ? "MEDIUM" : "LOW",
-      ),
-    [],
-  );
   const report = useCallback((o: Output) => {
     setVisited((prev) => (prev.has(o.room) ? prev : new Set(prev).add(o.room)));
     setMetrics((prev) =>
@@ -235,7 +228,6 @@ export default function World() {
               report={report}
               inspect={inspect}
               mirror={mirror}
-              degrade={degrade}
             />
           </Boundary>
         )}
