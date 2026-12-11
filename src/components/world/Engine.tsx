@@ -712,6 +712,7 @@ export default function Engine(props: Props) {
       )}
       camera={{ fov: 65, near: 0.06, far: 95 }}
       gl={{ antialias: false, powerPreference: "default" }}
+      gl={{ antialias: false, powerPreference: "low-power" }}
     >
       <Suspense fallback={null}>
         <Simulation
