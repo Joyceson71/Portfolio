@@ -9,6 +9,12 @@ export const rooms = [
   { name: "Projection Booth", project: 0, x: 0, z: -35 },
 ] as const;
 
+export const intensities = [
+  "Calm",
+  "Atmospheric",
+  "Unsettling",
+  "Crimson Void",
+] as const;
 export type Quality = "ULTRA" | "HIGH" | "MEDIUM" | "LOW";
 export const presets = {
   ULTRA: { dpr: 1.7, mirror: 512, dust: 340, interval: 0.1 },

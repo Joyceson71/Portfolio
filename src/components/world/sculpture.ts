@@ -71,8 +71,8 @@ export function spectralFigure() {
     float coverage=smoothstep(boundary,boundary+.14,field);
     float fracture=coverage*(1.-smoothstep(boundary+.14,boundary+.27,field));
     float distanceFade=exp(-.00145*dot(vV,vV));
-    vec3 color=mix(vec3(.37,.48,.47),vec3(.85,.91,.84),light)*light*intensity*wool;
-    color+=vec3(.19,.29,.27)*fracture*rim;
+    vec3 color=mix(vec3(.44,.32,.36),vec3(1.,.89,.92),light)*light*intensity*wool;
+    color+=vec3(.31,.074,.11)*fracture*rim;
     gl_FragColor=vec4(color,opacity*coverage*distanceFade*edge*(.72+.23*pleat)*(.88+.12*rim));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -203,7 +203,7 @@ export function spectralFigure() {
   }
   faceGeometry.computeVertexNormals();
   const faceMaterial = new T.MeshStandardMaterial({
-    color: 0x747c74,
+    color: 0xbba7ad,
     roughness: 0.92,
     transparent: true,
     opacity: 0.72,
@@ -211,17 +211,9 @@ export function spectralFigure() {
   });
   const face = new T.Mesh(faceGeometry, faceMaterial);
   head.add(face);
-  // An open hood leaves the recessed face in shadow.
-  const hood = new T.Mesh(
-    new T.SphereGeometry(0.255, 40, 24, 0.62, Math.PI * 2 - 1.24, 0.02, 2.35),
-    material,
-  );
-  hood.rotation.y = Math.PI / 2 - .19;
-  hood.position.set(0, 0.3, -0.03);
-  hood.scale.set(1, 1.28, 1);
-  head.add(hood);
+
   const eyes = new T.MeshBasicMaterial({
-    color: 0xabc6b7,
+    color: 0xffe7ea,
     transparent: true,
     opacity: 0.45,
   });

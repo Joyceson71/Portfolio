@@ -141,7 +141,7 @@ export const PROJECTS: ProjectDetail[] = [
     kind: "Personal Project",
     status: "Experimental",
     tagline: "Arch-Based Linux Distribution & Hyprland Desktop",
-    desc: "Personal Arch Linux distribution combining upstream Linux, systemd, Pacman, and ext4 with a lightweight Hyprland desktop, custom branding, system diagnostics, and recovery utilities.",
+    desc: "GhostOS Obsidian is an experimental Arch Linux distribution combining upstream Linux, systemd, Pacman, and ext4 with a lightweight Hyprland desktop, custom branding, system diagnostics, and recovery utilities.",
     tech: ["Arch Linux", "Hyprland", "Python", "Bash", "systemd", "Pacman"],
     github: "https://github.com/Joyceson71/GhostOS",
     highlights: [
@@ -273,12 +273,12 @@ export const PROJECTS: ProjectDetail[] = [
     filter: "web",
     kind: "Personal Project",
     tagline: "An explorable station and project archive",
-    desc: "An interactive Three.js station with spatial project exhibits, a procedural observer, a searchable portfolio and an SMTP contact route.",
+    desc: "An interactive Three.js station with spatial project exhibits, a rigged apparition, a searchable portfolio and an SMTP contact route.",
     tech: ["Next.js 16", "React 19", "TypeScript", "Three.js", "R3F", "Tailwind CSS v4"],
     demo: "https://portfolio-jodan.vercel.app/",
     github: "https://github.com/Joyceson71/Portfolio",
     highlights: [
-      "Procedural shader silhouette and restrained atmospheric environment",
+      "World-space pulses, camera-aware architecture and spectral materials",
       "Guided and free exploration with an accessible portfolio index",
       "Accessible contact form connected to the portfolio SMTP route",
     ],

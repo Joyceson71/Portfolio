@@ -1,4 +1,6 @@
 import * as T from "three";
+import { stoneAir, atmosphere } from "./atmosphere";
+import { chambers } from "./chambers";
 import { rooms } from "./plan";
 
 function castStone() {
@@ -44,12 +46,12 @@ function inscription(text: string, width: number, height: number) {
   c.width = 1024;
   c.height = 144;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#182224";
+  g.fillStyle = "#19080f";
   g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = "#6f7771";
+  g.strokeStyle = "#69313e";
   g.lineWidth = 3;
   g.strokeRect(6, 6, 1012, 132);
-  g.fillStyle = "#d5d6bc";
+  g.fillStyle = "#ffe7ea";
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.font = "500 66px Georgia";
@@ -69,26 +71,28 @@ export function buildStation() {
     cube = new T.BoxGeometry();
   const masonry = new T.MeshStandardMaterial({
     map: stone,
-    color: 0x909993,
+    color: 0x99808a,
     roughness: 0.86,
   });
   const trim = new T.MeshStandardMaterial({
     map: stone,
-    color: 0x637477,
+    color: 0x85636e,
     roughness: 0.64,
   });
   const iron = new T.MeshStandardMaterial({
-    color: 0x263136,
+    color: 0x291820,
     metalness: 0.38,
     roughness: 0.47,
   });
   const floor = new T.MeshStandardMaterial({
     map: stone,
-    color: 0x7b8681,
-    roughness: 0.48,
+    color: 0x51414b,
+    roughness: 0.235,
+    metalness: 0.32,
+    roughnessMap: stone,
   });
-  const lamp = new T.MeshBasicMaterial({ color: 0xc9d5bc });
-  const amber = new T.MeshBasicMaterial({ color: 0xc6a981 });
+  const lamp = new T.MeshBasicMaterial({ color: 0xff6b7a });
+  const amber = new T.MeshBasicMaterial({ color: 0xffe7ea });
   const batches = new Map<T.Material, T.Matrix4[]>(),
     dummy = new T.Object3D();
   function box(
@@ -111,44 +115,8 @@ export function buildStation() {
   }
   const phase = { value: 0 },
     clock = { value: 0 };
-  // Modulate the stone in world space so stains continue across modular blocks.
-  for (const mat of [masonry, trim, floor]) {
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.worldPhase = phase;
-      shader.uniforms.stationTime = clock;
-      shader.vertexShader =
-        "varying vec3 surfacePoint; uniform float worldPhase;\n" +
-        shader.vertexShader.replace(
-          "#include <project_vertex>",
-          `
-        vec4 architectural=vec4(transformed,1.);
-        #ifdef USE_INSTANCING
-          architectural=instanceMatrix*architectural;
-        #endif
-        surfacePoint=(modelMatrix*architectural).xyz;
-        transformed.y+=worldPhase*max(0.,surfacePoint.y-4.2)*(.42+.22*sin(surfacePoint.z*.81));
-        transformed.x+=.025*worldPhase*sin(surfacePoint.z*2.+surfacePoint.y);
-        #include <project_vertex>`,
-        );
-      shader.fragmentShader =
-        "varying vec3 surfacePoint;uniform float worldPhase,stationTime;\n" +
-        shader.fragmentShader.replace(
-          "#include <color_fragment>",
-          `
-        #include <color_fragment>
-        vec3 w=surfacePoint;
-        float patina=sin(w.z*2.3+sin(w.x*3.1))+sin(w.x*8.+w.y*.82+sin(w.z*3.));
-        float stain=smoothstep(-1.9,.6,patina);
-        float shadow=.68+.32*smoothstep(-.4,.8,sin(w.z*.78+w.y*.32+stationTime*.045));
-        diffuseColor.rgb*=mix(vec3(.55,.62,.58),vec3(1.),stain)*shadow;
-        float veil=sin(w.x*8.+w.y*4.+sin(w.z*6.)+stationTime*.24);
-        float transition=4.*worldPhase*(1.-worldPhase);
-        if(veil>1.-transition*.12 && sin(w.z*10.+w.y*7.)>.2)discard;
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.65,1.18,1.26),worldPhase);
-      `,
-        );
-    };
-  }
+  const air = stoneAir([masonry, trim, floor], phase, clock);
+  const haze = atmosphere(root);
   // A barrel roof on stepped piers. Individual voussoirs show each rib in silhouette.
   for (let z = 16; z >= -28; z -= 4) {
     for (const s of [-1, 1]) {
@@ -179,6 +147,7 @@ export function buildStation() {
         trim,
         Math.atan2(2.46 * Math.cos(a), -4.76 * Math.sin(a)),
       );
+      if ((z === 8 || z === 0 || z === -12) && k >= 6 && k <= 11) continue;
       box(
         4.99 * Math.cos(a),
         4.3 + 2.63 * Math.sin(a),
@@ -199,6 +168,42 @@ export function buildStation() {
     }
     box(-4.53, 3.23, z, 0.11, 0.1, 4.03, iron);
     box(-4.54, 3.42, z, 0.09, 0.09, 4.03, iron);
+  }
+  // Broken upper galleries cross the void above the three missing roof bays.
+  for (const z of [8, 0, -12]) {
+    for (let j = 0; j < 16; j++) {
+      box(
+        3.7 - j * 0.38,
+        7 + j * 0.4,
+        z + 0.65 * Math.sin(j * 0.47),
+        1.42,
+        0.19,
+        1.9,
+        trim,
+        -0.08 * j,
+      );
+      if (j % 3 === 0)
+        box(3.6 - j * 0.38, 8 + j * 0.4, z - 0.86, 0.18, 2, 0.2, iron);
+    }
+    box(1.2, 14, z, 8, 0.2, 5, lamp);
+  }
+  // Receding, fractured proscenium beyond the last pair of chambers.
+  for (let j = 0; j < 7; j++) {
+    const z = -24 - j * 0.55;
+    for (const s of [-1, 1]) {
+      box(s * (3.47 - j * 0.21), 2.65, z, 0.22, 5.3, 0.22, trim);
+      box(s * (3.3 - j * 0.21), 2.8, z, 0.021, 4.1, 0.026, lamp);
+    }
+    box(
+      0,
+      5.25 - j * 0.095,
+      z,
+      7 - j * 0.42,
+      0.21,
+      0.23,
+      trim,
+      0.04 * Math.sin(j),
+    );
   }
   for (let x = -4; x <= 4; x += 2)
     for (let z = -28; z <= 16; z += 2) {
@@ -236,6 +241,7 @@ export function buildStation() {
   }
   const lights: T.PointLight[] = [];
   const interact: T.Object3D[] = [];
+  const disclosures: ReturnType<typeof inscription>[] = [];
   function plaque(
     text: string,
     x: number,
@@ -287,7 +293,7 @@ export function buildStation() {
         "E X H I B I T I O N",
       ][i],
       s * (back - 0.19),
-      i === 0 ? 1.83 : 3.3,
+      i === 0 ? 1.51 : i === 1 ? 4.95 : 3.3,
       r.z,
       6.1,
       1,
@@ -331,14 +337,34 @@ export function buildStation() {
     }
     const labels = [
       ["ARCH LINUX", "HYPRLAND", "ARCHISO"],
-      ["SPEECH", "MODEL", "VOICE"],
+      ["VOICE", "INFERENCE", "ROUTINES", "MEMORY", "TOOLS", "PRIVACY"],
       ["COURSES", "ASSIGNMENTS", "ATTENDANCE"],
       ["ENTRY", "SESSION", "RESULTS"],
       ["INVOICE", "OCR", "WORKSPACE"],
       ["HACKQUEST", "J-RICE", "WEB PLUS SECURITY", "PORTFOLIO"],
     ][i];
+    const specs = [
+      "LINUX   /   SYSTEMD   /   PACMAN",
+      "SPEECH   →   MODEL   →   VOICE",
+      "SUPABASE   /   ROLE PERMISSIONS",
+      "QR ENTRY   /   REALTIME SCORES",
+      "OCR.SPACE   /   SUPABASE",
+      "SELECT AN ARCHIVE TO INSPECT",
+    ];
+    const detail = plaque(
+      specs[i],
+      r.x + s * 2.5,
+      2.04,
+      r.z,
+      4.32,
+      0.43,
+      (-s * Math.PI) / 2,
+    );
+    detail.material.transparent = true;
+    detail.visible = false;
+    disclosures.push(detail);
     labels.forEach((text, n) => {
-      const dz = (n - (labels.length - 1) / 2) * 1.88;
+      const dz = (i === 1 ? (n % 3) - 1 : n - (labels.length - 1) / 2) * 1.88;
       const offset = i === 2 ? 3.8 : 2.65;
       const obj = plaque(
         text,
@@ -350,13 +376,15 @@ export function buildStation() {
         (-s * Math.PI) / 2,
         i + 1,
       );
+      if (i === 1) obj.position.y = n >= 3 ? 1.04 : 1.46;
       obj.userData.node = n;
-      box(r.x + s * (offset + 0.14), 0.64, r.z + dz, 0.3, 1.26, 0.09, iron);
+      obj.userData.labelHeight = obj.position.y;
+      if (i !== 1 || n < 3)
+        box(r.x + s * (offset + 0.22), 0.54, r.z + dz, 0.14, 1.08, 0.09, iron);
     });
-    const light = new T.PointLight(i === 1 ? 0x9ebfbc : 0xd2c0a1, 70, 17, 2);
+    const light = new T.PointLight(i === 1 ? 0xffe7ea : 0xff6b7a, 42, 17, 2);
     light.position.set(r.x, 3.9, r.z);
     lights.push(light);
-    root.add(light);
   });
   // A shutter splits to reveal the projection booth.
   box(0, -0.18, -33, 5, 0.32, 11, floor);
@@ -371,21 +399,7 @@ export function buildStation() {
   wall.add(slab);
   root.add(wall, shift);
   plaque("PROJECTION  /  ENGINE", 0, 2.2, -38.1, 4, 0.65, 0, 7);
-  const emblem = new T.TextureLoader().load("/world/ghostos-emblem.png");
-  emblem.colorSpace = T.SRGBColorSpace;
-  const seal = new T.Mesh(
-    new T.PlaneGeometry(2.8, 2.8),
-    new T.MeshBasicMaterial({
-      map: emblem,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  seal.position.set(-18.29, 3.44, 2);
-  seal.rotation.y = Math.PI / 2;
-  seal.userData.room = 1;
-  root.add(seal);
-  interact.push(seal);
+  const chambersArt = chambers(root, interact);
   // The scope reads the same phase that deforms the ribs and lifts the shutter.
   const scope = new T.Mesh(
     new T.PlaneGeometry(3.6, 1.35),
@@ -396,7 +410,7 @@ export function buildStation() {
     float signal=.5+.19*sin(v.x*18.-t*1.5)+phase*.12*sin(v.x*37.+t);
     float trace=exp(-abs(v.y-signal)*95.);
     float grid=step(.97,fract(v.x*20.))+step(.97,fract(v.y*8.));
-    gl_FragColor=vec4(vec3(.025,.042,.043)+grid*.035+trace*vec3(.48,.75,.66),1.);}`,
+    gl_FragColor=vec4(vec3(.039,.004,.012)+grid*.035+trace*vec3(1.,.42,.48),1.);}`,
     }),
   );
   scope.position.set(0, 3.35, -38.08);
@@ -421,19 +435,12 @@ export function buildStation() {
     return o;
   }
   const luna = new T.MeshBasicMaterial({
-    color: 0xafcfca,
+    color: 0xffbdc5,
     wireframe: true,
     transparent: true,
     opacity: 0.54,
   });
-  exhibit(
-    new T.TorusKnotGeometry(0.85, 0.22, 144, 12, 2, 5),
-    2,
-    13.1,
-    2.1,
-    2,
-    luna,
-  );
+
   for (let i = 0; i < 3; i++) {
     const o = exhibit(
       new T.OctahedronGeometry(0.4),
@@ -463,7 +470,7 @@ export function buildStation() {
     side: T.DoubleSide,
     uniforms: { t: { value: 0 } },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float t;void main(){float a=sin(3.14159*v.x)*pow(v.y,1.6)*smoothstep(1.,.84,v.y);gl_FragColor=vec4(.65,.75,.67,a*(.09+.035*sin(v.x*32.+t*.15)));}`,
+    fragmentShader: `varying vec2 v;uniform float t;void main(){float a=sin(3.14159*v.x)*pow(v.y,1.6)*(1.-smoothstep(.84,1.,v.y));gl_FragColor=vec4(1.,.31,.38,a*(.09+.035*sin(v.x*32.+t*.15)));}`,
   });
   for (let z = 8; z >= -24; z -= 8) {
     const beam = new T.Mesh(new T.PlaneGeometry(2.9, 8.9), shaftMat);
@@ -477,12 +484,15 @@ export function buildStation() {
     [3, -18],
     [0, -32],
   ]) {
-    const light = new T.PointLight(0xe4ede2, 100, 21, 2);
+    const light = new T.PointLight(0xff5068, 44, 17, 2);
     light.position.set(x, 4.1, z);
     lights.push(light);
-    root.add(light);
   }
   return {
+    air,
+    haze,
+    chambersArt,
+    disclosures,
     root,
     wall,
     shift,

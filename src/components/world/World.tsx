@@ -17,17 +17,18 @@ import {
   AudioLines,
   Compass,
   Eye,
-  Fingerprint,
   Layers2,
+  Activity,
   Map as MapIcon,
   Settings2,
   X,
   ChevronRight,
   Footprints,
 } from "lucide-react";
-import { PROJECTS } from "@/lib/constants";
-import { rooms, type Quality } from "./plan";
+import { PROJECTS, PROFILE } from "@/lib/constants";
+import { intensities, rooms, type Quality } from "./plan";
 import type { Input, Output } from "./Engine";
+import { wind } from "./wind";
 import { Record } from "./Records";
 const Engine = dynamic(() => import("./Engine"), { ssr: false });
 class Boundary extends Component<
@@ -49,6 +50,15 @@ type Panel = "map" | "settings" | "record" | null;
 export default function World() {
   const [mode, setMode] = useState<Input["mode"]>("arrival"),
     [panel, setPanel] = useState<Panel>(null);
+  const [audio, setAudio] = useState<ReturnType<typeof wind> | null>(null);
+  useEffect(() => () => audio?.dispose(), [audio]);
+  const [intensity, setIntensity] = useState(1);
+  const [pulse, setPulse] = useState(0);
+  const [pulseEnabled, setPulseEnabled] = useState(true);
+  const [touch, setTouch] = useState(0);
+  const [handEnabled, setHandEnabled] = useState(true);
+  const [intro, setIntro] = useState(true);
+  const finishIntro = useCallback(() => setIntro(false), []);
   const [spectral, setSpectral] = useState(false),
     [echoes, setEchoes] = useState(true),
     [quality, setQuality] = useState<Quality>("MEDIUM");
@@ -79,6 +89,7 @@ export default function World() {
   const dialog = useRef<HTMLDialogElement>(null);
   const go = useCallback(
     (id: number) => {
+      setIntro(false);
       setMode("tour");
       setDest(id);
       setTrip((n) => n + 1);
@@ -96,6 +107,7 @@ export default function World() {
     // Mount even when a background preview throttles animation frames.
     const startup = window.setTimeout(() => {
       update();
+      if (mq.matches) return;
       // Start conservatively; visitors can raise quality in World settings.
       // High DPR plus the reflective scene is costly on many laptops.
       setQuality(innerWidth < 900 ? "LOW" : "MEDIUM");
@@ -113,9 +125,14 @@ export default function World() {
     else if (!panel) dialog.current?.close();
   }, [panel]);
   const shift = useCallback(() => {
+    if (
+      spectral &&
+      (metrics.room === 7 || (mode === "tour" && destination === 7))
+    )
+      go(0);
     setSpectral((v) => !v);
     setInteractions((n) => n + 1);
-  }, []);
+  }, [metrics.room, spectral, go, mode, destination]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -131,6 +148,7 @@ export default function World() {
       if (e.code === "KeyR") {
         shift();
       }
+      if (e.code === "KeyP" && pulseEnabled) setPulse((n) => n + 1);
       if (e.code === "KeyM") setPanel("map");
       if (e.key === "Escape") {
         go(0);
@@ -138,7 +156,7 @@ export default function World() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [panel, shift, go]);
+  }, [panel, shift, go, pulseEnabled]);
   const fail = useCallback(() => {
     setFailed(true);
     window.location.replace("/portfolio");
@@ -152,7 +170,16 @@ export default function World() {
   );
   const report = useCallback((o: Output) => {
     setVisited((prev) => (prev.has(o.room) ? prev : new Set(prev).add(o.room)));
-    setMetrics(o);
+    setMetrics((prev) =>
+      prev.room === o.room &&
+      prev.state === o.state &&
+      prev.moving === o.moving &&
+      prev.atMirror === o.atMirror &&
+      !!prev.triangles === !!o.triangles &&
+      (o.room !== 7 || (prev.fps === o.fps && prev.triangles === o.triangles))
+        ? prev
+        : o,
+    );
   }, []);
   const inspect = useCallback((id: number, n = 0) => {
     if (id === 0) return;
@@ -169,6 +196,13 @@ export default function World() {
   }, [shift]);
   const input: Input = {
     mode,
+    intro: intro && mode === "arrival",
+    audio,
+    intensity,
+    pulseEnabled,
+    pulse,
+    handEnabled,
+    touch,
     spectral,
     echoes,
     quality,
@@ -197,6 +231,7 @@ export default function World() {
             <Engine
               input={input}
               fail={fail}
+              finishIntro={finishIntro}
               report={report}
               inspect={inspect}
               mirror={mirror}
@@ -209,11 +244,37 @@ export default function World() {
       <div className="scrim" />
       <header className="mast">
         <Link className="brand" href="/" aria-label="Ghost entrance">
-          <Fingerprint />
+          <svg
+            viewBox="0 0 36 40"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <ellipse
+              cx="18"
+              cy="20"
+              rx="14"
+              ry="16"
+              strokeDasharray="50 5 32 9"
+            />
+            <ellipse
+              cx="18"
+              cy="20"
+              rx="8"
+              ry="16"
+              transform="rotate(23 18 20)"
+            />
+            <path d="M18 1v38M1 20h11m12 0h11" />
+          </svg>
           <b>GHOST</b>
-          <span>FIELD ARCHIVE</span>
+          <span>THE CRIMSON VOID</span>
         </Link>
         <div className="mast-actions">
+          {arrival && intro && (
+            <button className="skip" onClick={finishIntro}>
+              Skip intro
+            </button>
+          )}
           <a href="/portfolio">
             Quick portfolio <ArrowUpRight />
           </a>
@@ -228,22 +289,27 @@ export default function World() {
       </header>
       <div className="topline">
         <span className="statusdot" />{" "}
-        {failed ? "ENVIRONMENT UNAVAILABLE" : metrics.triangles > 0 ? "ENVIRONMENT LIVE" : "ENVIRONMENT LOADING"}
-        <i /> VOLUME 01
+        {failed
+          ? "ENVIRONMENT UNAVAILABLE"
+          : metrics.triangles > 0
+            ? "ENVIRONMENT LIVE"
+            : "ENVIRONMENT LOADING"}
+        <i /> VOL. 01
       </div>
       {arrival ? (
-        <div className="intro">
-          <div className="eyeline">
-            <span /> AN INTERACTIVE PORTFOLIO
+        <div
+          className={intro ? "intro awaiting" : "intro revealed"}
+          inert={intro}
+        >
+          <div className="identity">
+            <div className="eyeline">
+              <span /> THE CRIMSON VOID
+            </div>
+            <h1>GHOST</h1>
+            <p className="author">Joyceson Danielraj</p>
+            <p className="byline">{PROFILE.title}</p>
+            <p className="whisper">“The unseen is still here.”</p>
           </div>
-          <h1>
-            The Unseen
-            <br />
-            <em>World.</em>
-          </h1>
-          <p className="byline">
-            Joyceson Danielraj <span>/</span> Developer &amp; systems explorer
-          </p>
           <div className="launch">
             <button className="primary" onClick={() => setMode("walk")}>
               <Compass />
@@ -267,7 +333,11 @@ export default function World() {
               </button>
             ) : (
               metrics.room > 0 && (
-                <button onClick={() => inspect(metrics.room)}>
+                <button
+                  onClick={() =>
+                    handEnabled ? setTouch((n) => n + 1) : inspect(metrics.room)
+                  }
+                >
                   Inspect exhibit →
                 </button>
               )
@@ -310,7 +380,7 @@ export default function World() {
             }
             cy={metrics.room ? (metrics.room % 2 ? 16 : 50) : 33}
             r="3"
-            fill="#e3bc82"
+            fill="#ff6b7a"
           />
         </svg>
         <span>{room.name}</span>
@@ -321,6 +391,17 @@ export default function World() {
           <span>{spectral ? "Spectral" : "Physical"} reality</span>
           <kbd>R</kbd>
         </button>
+        {pulseEnabled && (
+          <button
+            className="pulse"
+            onClick={() => setPulse((n) => n + 1)}
+            aria-label="Crimson pulse"
+          >
+            <Activity />
+            <span>Crimson pulse</span>
+            <kbd>P</kbd>
+          </button>
+        )}
         <div className="walk-hint">
           {arrival
             ? "DRAG TO LOOK IN EXPLORATION"
@@ -407,6 +488,43 @@ export default function World() {
         {panel === "settings" && (
           <div className="setting-list">
             <label>
+              Spatial wind
+              <input
+                type="checkbox"
+                checked={!!audio}
+                onChange={(e) => setAudio(e.target.checked ? wind() : null)}
+              />
+            </label>
+            <label>
+              Atmosphere
+              <select
+                value={intensity}
+                onChange={(e) => setIntensity(Number(e.target.value))}
+              >
+                {intensities.map((label, j) => (
+                  <option value={j} key={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Crimson pulse
+              <input
+                type="checkbox"
+                checked={pulseEnabled}
+                onChange={(e) => setPulseEnabled(e.target.checked)}
+              />
+            </label>
+            <label>
+              Ghost hand
+              <input
+                type="checkbox"
+                checked={handEnabled}
+                onChange={(e) => setHandEnabled(e.target.checked)}
+              />
+            </label>
+            <label>
               Rendering quality
               <select
                 value={quality}
@@ -437,6 +555,7 @@ export default function World() {
               onClick={() => {
                 setGuide((n) => n + 1);
                 setPanel(null);
+                setIntro(false);
                 setMode("walk");
               }}
             >
@@ -450,12 +569,14 @@ export default function World() {
                 setInteractions(0);
                 setReset((n) => n + 1);
                 setSpectral(false);
+                setIntro(true);
                 setMode("arrival");
                 setPanel(null);
               }}
             >
               <Footprints /> Reset visit
             </button>
+            <a href="/models/CREDITS.md">Character credits ↗</a>
             <a href="/portfolio">Exit to Quick Portfolio ↗</a>
           </div>
         )}
